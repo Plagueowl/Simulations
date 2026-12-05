@@ -1,0 +1,11 @@
+/Tools/
+**/build/
+/Projects/OptixPathTracer/work/
+/Projects/OptixPathTracer/outputs/
+*.exe
+*.obj
+*.pdb
+*.lib
+*.exp
+*.blend1
+/Projects/Map/

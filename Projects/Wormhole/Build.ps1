@@ -1,0 +1,9 @@
+$ErrorActionPreference='Stop'
+. "$PSScriptRoot/../../BuildEnv.ps1"
+$out=(New-Item -ItemType Directory -Force "$PSScriptRoot/build").FullName
+Push-Location $out
+try {
+    & cl.exe /nologo /std:c++17 /O2 /EHsc /MT "$PSScriptRoot/Wormhole.cpp" /Fe:Wormhole.exe /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup user32.lib gdi32.lib opengl32.lib
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    Copy-Item -LiteralPath "$PSScriptRoot/scene.frag" -Destination $out -Force
+} finally { Pop-Location }
