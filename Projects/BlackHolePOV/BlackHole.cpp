@@ -33,19 +33,67 @@ constexpr bool isWormhole = false;
 int sideOfObserver = 1;
 #include "postcard.h"
 #include "planner.h"
+int spinPercent = 70;
+#include "kerr_view.h"
+double iscoForSpin(int percent) {
+    const double a = percent / 100.;
+    const double z1 = 1. + std::cbrt(1. - a * a) * (std::cbrt(1. + a) + std::cbrt(1. - a));
+    const double z2 = std::sqrt(3. * a * a + z1 * z1);
+    const double offset = std::sqrt(std::max(0., (3. - z1) * (3. + z1 + 2. * z2)));
+    return 3. + z2 - std::copysign(offset, a);
+}
+double manualEdgeM = 0.;
+double innerDiskRadius() { return iscoForSpin(spinPercent); }
+double emittingEdge() { return std::max(manualEdgeM, innerDiskRadius()); }
+
+void showSpin(HWND w) {
+    wchar_t title[100];
+    swprintf_s(title, L"Black Hole POV  |  spin a/M = %+.2f  |  ISCO %.2f M  |  edge %.2f M (%ls)",
+               spinPercent / 100., innerDiskRadius(), emittingEdge(),
+               manualEdgeM == 0. ? L"auto" : L"manual");
+    SetWindowTextW(w, title);
+}
+void setSpin(HWND w, int percent) {
+    spinPercent = std::clamp(percent, -95, 95);
+    if (flash.active) {
+        flash.dirty = true;
+        flash.clock = 0;
+    }
+    showSpin(w);
+}
+void adjustEdge(HWND w, double delta) {
+    manualEdgeM = std::clamp(emittingEdge() + delta, innerDiskRadius(), 12.);
+    showSpin(w);
+}
+void selectIsco(HWND w, double target) {
+    int best = 0;
+    for (int percent = -95; percent <= 95; ++percent)
+        if (std::abs(iscoForSpin(percent) - target) < std::abs(iscoForSpin(best) - target))
+            best = percent;
+    manualEdgeM = 0.;
+    setSpin(w, best);
+}
 int lastX, lastY;
 
 struct Control {
     const wchar_t *label;
     int command;
 };
-const Control controls[] = {{L"Controls [-]", 0},       {L"Planner", 1},
-                            {L"Camera POV", 2},         {L"Gravity grid", 3},
-                            {L"Place camera", '1'},     {L"Place ship", '2'},
-                            {L"Place astronaut", '3'},  {L"Undo object", VK_BACK},
-                            {L"Save bookmark", 'B'},    {L"Recall bookmark", 'V'},
-                            {L"Save postcard", VK_F12}, {L"Pause / resume", VK_SPACE},
-                            {L"Toggle lensing", 'L'},   {L"Reset view", 'R'}};
+const Control controls[] = {{L"Controls [-]", 0},
+                            {L"Planner", 1},
+                            {L"Camera POV", 2},
+                            {L"Gravity grid", 3},
+                            {L"Place camera", '1'},
+                            {L"Place ship", '2'},
+                            {L"Place astronaut", '3'},
+                            {L"Undo object", VK_BACK},
+                            {L"Save bookmark", 'B'},
+                            {L"Recall bookmark", 'V'},
+                            {L"Save postcard", VK_F12},
+                            {L"Pause / resume", VK_SPACE},
+                            {L"Toggle lensing", 'L'},
+                            {L"Reset view", 'R'},
+                            {L"Kerr flash paths (K)", 'K'}};
 
 int renderQuality = 1, clockRate = 1;
 const float rates[] = {.25f, 1.f, 2.f};
@@ -87,6 +135,23 @@ void settingsMenu(HWND w) {
         option(quality, 910 + i, levels[i], renderQuality == i);
     HMENU physics = group(L"Physics and time");
     option(physics, 711, L"Paused", paused);
+    HMENU spinMenu = group(L"Kerr spin (a/M)");
+    constexpr int presets[] = {-95, -50, 0, 50, 70, 95};
+    for (int v : presets) {
+        wchar_t item[24];
+        swprintf_s(item, L"%+.2f", v / 100.);
+        option(spinMenu, 1100 + v, item, v == spinPercent);
+    }
+    HMENU iscoMenu = group(L"Set ISCO radius (adjusts spin)");
+    for (int radius = 2; radius <= 9; ++radius) {
+        wchar_t item[40];
+        swprintf_s(item, L"Approx. %d M", radius);
+        option(iscoMenu, 1200 + radius, item);
+    }
+    HMENU edgeMenu = group(L"Emitting disk inner edge");
+    option(edgeMenu, 1220, L"Follow ISCO", manualEdgeM == 0.);
+    option(edgeMenu, 1221, L"Move inward 0.25 M (,)");
+    option(edgeMenu, 1222, L"Move outward 0.25 M (.)");
     const wchar_t *speed[] = {L"Quarter speed", L"Normal speed", L"Double speed"};
     for (int i = 0; i < 3; ++i)
         option(physics, 920 + i, speed[i], clockRate == i);
@@ -96,7 +161,7 @@ void settingsMenu(HWND w) {
         int action = controls[i].command;
         if (action == VK_SPACE)
             continue;
-        HMENU dest = (action <= 4)                                             ? views
+        HMENU dest = (action <= 4 || action == 'K')                            ? views
                      : ((action >= '1' && action <= '3') || action == VK_BACK) ? placement
                      : (action == 'L' || action == 'F' || action == 'C' || action == 'D') ? physics
                                                                                           : camera;
@@ -112,6 +177,8 @@ void settingsMenu(HWND w) {
 }
 void controlClick(HWND w, int i) {
     int action = controls[i].command;
+    if (action == 1 || action == 2 || action == 3 || (action >= '1' && action <= '3'))
+        flash.active = false;
     if (i == 0) {
         settingsMenu(w);
     } else if (action == 1)
@@ -136,6 +203,23 @@ LRESULT CALLBACK events(HWND w, UINT msg, WPARAM key, LPARAM data) {
         positionGear(w);
     if (msg == WM_COMMAND) {
         int id = LOWORD(key);
+        if (id >= 1202 && id <= 1209) {
+            selectIsco(w, id - 1200);
+            return 0;
+        }
+        if (id == 1220) {
+            manualEdgeM = 0.;
+            showSpin(w);
+            return 0;
+        }
+        if (id == 1221 || id == 1222) {
+            adjustEdge(w, id == 1221 ? -.25 : .25);
+            return 0;
+        }
+        if (id >= 1005 && id <= 1195) {
+            setSpin(w, id - 1100);
+            return 0;
+        }
         if (id >= 900 && id < 905) {
             if (IsZoomed(w))
                 ShowWindow(w, SW_RESTORE);
@@ -164,7 +248,74 @@ LRESULT CALLBACK events(HWND w, UINT msg, WPARAM key, LPARAM data) {
         takePhoto = true;
         return 0;
     }
-    if (chartInput(w, msg, key, data))
+    if (msg == WM_KEYDOWN && (key == VK_OEM_COMMA || key == VK_OEM_PERIOD)) {
+        adjustEdge(w, key == VK_OEM_COMMA ? -.25 : .25);
+        return 0;
+    }
+    if (msg == WM_KEYDOWN && (key == VK_OEM_4 || key == VK_OEM_6)) {
+        setSpin(w, spinPercent + (key == VK_OEM_6 ? 5 : -5));
+        return 0;
+    }
+    if (msg == WM_KEYDOWN && key == 'K' && !(data & (1L << 30))) {
+        if (flash.active)
+            flash.active = false;
+        else
+            flash.enter();
+        return 0;
+    }
+    if (flash.active) {
+        if (msg == WM_KEYDOWN) {
+            switch (key) {
+            case VK_ESCAPE:
+                flash.active = false;
+                break;
+            case 'P':
+                flash.active = false;
+                planning = true;
+                break;
+            case VK_SPACE:
+                if (!(data & (1L << 30)))
+                    paused = !paused;
+                break;
+            case VK_LEFT:
+                flash.clock = std::max(0.f, flash.clock - 1);
+                break;
+            case VK_RIGHT:
+                flash.clock = std::min(flash.duration, flash.clock + 1);
+                break;
+            case 'R':
+                flash.clock = 0;
+                break;
+            }
+            return 0;
+        }
+        if (msg == WM_LBUTTONDOWN) {
+            drag = true;
+            SetCapture(w);
+            lastX = GET_X_LPARAM(data);
+            lastY = GET_Y_LPARAM(data);
+            return 0;
+        }
+        if (msg == WM_MOUSEMOVE && drag) {
+            int x = GET_X_LPARAM(data), y = GET_Y_LPARAM(data);
+            flash.angle += (x - lastX) * .008f;
+            flash.tilt = std::clamp(flash.tilt + (y - lastY) * .008f, -1.56f, 1.56f);
+            lastX = x;
+            lastY = y;
+            return 0;
+        }
+        if (msg == WM_LBUTTONUP) {
+            drag = false;
+            ReleaseCapture();
+            return 0;
+        }
+        if (msg == WM_MOUSEWHEEL) {
+            flash.zoom = std::clamp(flash.zoom * powf(1.15f, GET_WHEEL_DELTA_WPARAM(key) / 120.f),
+                                    .12f, 3.f);
+            return 0;
+        }
+    }
+    if (!flash.active && chartInput(w, msg, key, data))
         return 0;
     switch (msg) {
     case WM_CLOSE:
@@ -185,13 +336,15 @@ LRESULT CALLBACK events(HWND w, UINT msg, WPARAM key, LPARAM data) {
     case WM_MOUSEMOVE:
         if (drag) {
             int x = GET_X_LPARAM(data), y = GET_Y_LPARAM(data);
-            if (directed && !grid) {
+            if (directed && !grid && !(key & MK_SHIFT)) {
                 lookAz -= (x - lastX) * .005f;
                 lookEl = std::clamp(lookEl + (y - lastY) * .005f, -1.54f, 1.54f);
                 lastX = x;
                 lastY = y;
                 return 0;
             }
+            if (key & MK_SHIFT)
+                directed = false;
             yaw -= (x - lastX) * .006f;
             pitch = std::clamp(pitch + (y - lastY) * .005f, -1.35f, 1.35f);
             lastX = x;
@@ -200,7 +353,7 @@ LRESULT CALLBACK events(HWND w, UINT msg, WPARAM key, LPARAM data) {
         return 0;
     case WM_MOUSEWHEEL:
         distanceToHole =
-            std::clamp(distanceToHole - GET_WHEEL_DELTA_WPARAM(key) / 120.f, 10.f, 32.f);
+            std::clamp(distanceToHole - GET_WHEEL_DELTA_WPARAM(key) / 120.f, 1.16f, 32.f);
         return 0;
     case WM_KEYDOWN:
         if (data & (1L << 30))
@@ -274,6 +427,7 @@ int main(int argc, char **argv) {
         ENTRY(void, glUniform4fv, GLint, GLsizei, const GLfloat *);
         ENTRY(GLint, glGetUniformLocation, GLuint, const char *);
         ENTRY(void, glUniform1i, GLint, GLint);
+        ENTRY(void, glUniform1f, GLint, GLfloat);
         ENTRY(void, glUniform2f, GLint, GLfloat, GLfloat);
         ENTRY(void, glUniform4f, GLint, GLfloat, GLfloat, GLfloat, GLfloat);
         GLuint program = glCreateProgram();
@@ -311,14 +465,69 @@ int main(int argc, char **argv) {
         GLint stations = glGetUniformLocation(program, "stations[0]"),
               countStations = glGetUniformLocation(program, "stationCount"),
               head = glGetUniformLocation(program, "heading");
+        bool spinCapture = argc >= 4 && (std::string(argv[1]) == "--capture-spin" ||
+                                         std::string(argv[1]) == "--capture-shadow");
+        bool shadowCapture = spinCapture && std::string(argv[1]) == "--capture-shadow";
+        if (spinCapture)
+            spinPercent = std::clamp(std::stoi(argv[3]), -95, 95);
+        GLint spinUniform = glGetUniformLocation(program, "spinPercent");
+        GLint diskUniform = glGetUniformLocation(program, "diskInnerM");
+        GLint shadowUniform = glGetUniformLocation(program, "shadowTest");
+        if (argc == 2 && std::string(argv[1]) == "--check-spin-controls") {
+            SendMessageW(w, WM_COMMAND, 1005, 0);
+            if (spinPercent != -95 || std::abs(innerDiskRadius() - 8.859) > 0.002)
+                return 1;
+            SendMessageW(w, WM_COMMAND, 1100, 0);
+            if (spinPercent != 0 || std::abs(innerDiskRadius() - 6.) > .00001)
+                return 1;
+            SendMessageW(w, WM_KEYDOWN, VK_OEM_6, 0);
+            if (spinPercent != 5)
+                return 1;
+            SendMessageW(w, WM_KEYDOWN, VK_OEM_4, 0);
+            if (spinPercent != 0)
+                return 1;
+            SendMessageW(w, WM_COMMAND, 1195, 0);
+            if (spinPercent != 95 || std::abs(innerDiskRadius() - 1.937) > .002)
+                return 1;
+            SendMessageW(w, WM_COMMAND, 1206, 0);
+            if (spinPercent != 0 || emittingEdge() != 6.)
+                return 1;
+            SendMessageW(w, WM_KEYDOWN, VK_OEM_PERIOD, 0);
+            if (spinPercent != 0 || emittingEdge() != 6.25)
+                return 1;
+            SendMessageW(w, WM_COMMAND, 1221, 0);
+            if (emittingEdge() != 6.)
+                return 1;
+            SendMessageW(w, WM_COMMAND, 1203, 0);
+            if (std::abs(emittingEdge() - 3.) > .03 || manualEdgeM != 0.)
+                return 1;
+            SendMessageW(w, WM_COMMAND, 1222, 0);
+            SendMessageW(w, WM_COMMAND, 1220, 0);
+            if (emittingEdge() != innerDiskRadius())
+                return 1;
+            std::puts("PASS: gear presets, both bracket keys, three ISCO radii.");
+            return 0;
+        }
         bool chartCapture = argc == 3 && std::string(argv[1]) == "--capture-planner";
         bool gridCapture = argc >= 3 && std::string(argv[1]) == "--capture-grid";
-        bool capture =
-            chartCapture || gridCapture || (argc == 3 && std::string(argv[1]) == "--capture");
+        bool flashCapture = argc == 3 && std::string(argv[1]) == "--capture-kerr";
+        if (flashCapture)
+            flash.enter();
+        bool capture = spinCapture || flashCapture || chartCapture || gridCapture ||
+                       (argc == 3 && std::string(argv[1]) == "--capture");
         if (gridCapture)
             grid = true;
         if (!isWormhole)
             distanceToHole = 11;
+        if (spinCapture && argc >= 5)
+            distanceToHole = std::clamp(std::stof(argv[4]), 1.16f, 32.f);
+        if (spinCapture && argc >= 6)
+            pitch = std::clamp(std::stof(argv[5]), -1.55f, 1.55f);
+        if (spinCapture && argc >= 7)
+            manualEdgeM = std::clamp(std::stod(argv[6]), 0., 12.);
+        if (spinCapture)
+            paused = true;
+        showSpin(w);
         if (capture)
             planning = chartCapture;
         if (!capture) {
@@ -330,6 +539,12 @@ int main(int argc, char **argv) {
         while (running) {
             MSG m{};
             while (PeekMessage(&m, nullptr, 0, 0, PM_REMOVE)) {
+                if (m.message == WM_KEYDOWN && IsChild(w, m.hwnd) &&
+                    (m.wParam == VK_OEM_4 || m.wParam == VK_OEM_6 || m.wParam == VK_OEM_COMMA ||
+                     m.wParam == VK_OEM_PERIOD)) {
+                    SendMessageW(w, WM_KEYDOWN, m.wParam, m.lParam);
+                    continue;
+                }
                 TranslateMessage(&m);
                 DispatchMessage(&m);
             }
@@ -354,6 +569,9 @@ int main(int argc, char **argv) {
                 glViewport(0, 0, width, height);
                 glUseProgram(program);
                 glUniform1i(qualityUniform, renderQuality);
+                glUniform1i(spinUniform, spinPercent);
+                glUniform1f(diskUniform, float(emittingEdge()));
+                glUniform1i(shadowUniform, shadowCapture ? 1 : 0);
                 glUniform4f(head, cosf(lookEl) * sinf(lookAz), sinf(lookEl),
                             cosf(lookEl) * cosf(lookAz), directed ? 1.f : 0.f);
                 glUniform1i(countStations, int(fixtures.size()));

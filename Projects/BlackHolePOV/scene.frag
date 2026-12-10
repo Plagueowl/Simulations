@@ -6,9 +6,7 @@ uniform int gridOn;
 uniform int lensOn;
 out vec4 pixel;
 const float PI = 3.14159265;
-float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3. - 2. * f);
@@ -70,12 +68,8 @@ vec3 drawSheet(vec3 origin, vec3 direction, vec3 planets[3]) {
     }
     return bg;
 }
-float orbitRadius(int i) {
-    return 6.65 + 1.55 * float(i);
-}
-float planetSize(int i) {
-    return i == 0 ? .32 : (i == 1 ? .5 : .39);
-}
+float orbitRadius(int i) { return 6.65 + 1.55 * float(i); }
+float planetSize(int i) { return i == 0 ? .32 : (i == 1 ? .5 : .39); }
 float orbitAngle(int i) {
     float r = orbitRadius(i);
     return (i == 0 ? .85 : (i == 1 ? 3.0 : 4.6)) + camera.w * 2.4 / pow(r, 1.5);
@@ -147,6 +141,60 @@ bool stationHit(vec3 p, vec3 next, float l0, float l1, inout float nearest, out 
     return found;
 }
 
+uniform int spinPercent;
+uniform float diskInnerM;
+uniform int shadowTest;
+
+struct Beam {
+    float invR, dInvR, psi;
+    vec3 n, u;
+};
+Beam advance(Beam s, Beam k, float h) {
+    return Beam(s.invR + h * k.invR, s.dInvR + h * k.dInvR, s.psi + h * k.psi, s.n + h * k.n,
+                s.u + h * k.u);
+}
+Beam slope(Beam s, float a, float l, float carterTerm) {
+    float z = s.invR, r = 1. / max(z, .00001), d = max(r * r - 2. * r + a * a, .0001);
+    float q = carterTerm - (l - a) * (l - a);
+    float curvature =
+        (a * a - l * l - q) * z + 3. * carterTerm * z * z - 2. * a * a * q * z * z * z;
+    vec3 north = vec3(0, 1, 0);
+    return Beam(s.dInvR, curvature, -a * (2. * r - a * l) / d, s.u,
+                -dot(s.u, s.u) * s.n + a * a * s.n.y * (north - s.n.y * s.n));
+}
+Beam rk4(Beam s, float h, float a, float l, float term) {
+    Beam k = slope(s, a, l, term), b = slope(advance(s, k, .5 * h), a, l, term);
+    Beam c = slope(advance(s, b, .5 * h), a, l, term), d = slope(advance(s, c, h), a, l, term);
+    Beam outRay = advance(advance(advance(advance(s, k, h / 6.), b, h / 3.), c, h / 3.), d, h / 6.);
+    outRay.n = normalize(outRay.n);
+    outRay.u -= dot(outRay.u, outRay.n) * outRay.n;
+    return outRay;
+}
+vec3 rotateAz(vec3 p, float psi) {
+    float c = cos(psi), s = sin(psi);
+    return vec3(c * p.x - s * p.z, p.y, s * p.x + c * p.z);
+}
+Beam initialBeam(vec3 eye, vec3 ray, float a, out float l, out float term,
+                 out float observerEnergy) {
+    float r = 2. * length(eye);
+    vec3 er = normalize(eye);
+    float sn = length(er.xz), cs = er.y;
+    vec3 ep = vec3(-er.z, 0., er.x) / max(sn, .00001);
+    vec3 et = vec3(cs * er.x / max(sn, .00001), -sn, cs * er.z / max(sn, .00001));
+    float sig = r * r + a * a * cs * cs, delta = r * r - 2. * r + a * a;
+    float A = (r * r + a * a) * (r * r + a * a) - a * a * delta * sn * sn;
+    float angular = -sqrt(A / sig) * sn * dot(ray, ep);
+    float energy = sqrt(sig * delta / A) + 2. * a * r / A * angular;
+    observerEnergy = 1. / energy;
+    l = angular / energy;
+    float polar = sqrt(sig) * dot(ray, et) / energy;
+    float azSpeed = sqrt(A / sig) * dot(ray, ep) / energy;
+    float q = polar * polar + cs * cs * (azSpeed * azSpeed - a * a);
+    term = q + (l - a) * (l - a);
+    return Beam(1. / r, -sqrt(sig * delta) * dot(ray, er) / (energy * r * r), 0., er,
+                et * polar + ep * azSpeed);
+}
+
 void main() {
     vec2 uv = (2. * gl_FragCoord.xy - resolution) / resolution.y;
     vec3 eye = camera.z *
@@ -154,7 +202,10 @@ void main() {
     vec3 f = heading.w > 0. ? heading.xyz : normalize(-eye),
          side = normalize(cross(f, vec3(0, 1, 0))), up = cross(side, f);
     vec3 v = normalize(f + .44 * (side * uv.x + up * uv.y)), p = eye, color = vec3(0);
-    float L2 = dot(cross(p, v), cross(p, v)), trans = 1.;
+    float trans = 1., spin = float(spinPercent) * .01, l, term, observerEnergy;
+    float horizon = 1. + sqrt(1. - spin * spin);
+    Beam beam = initialBeam(eye, v, spin, l, term, observerEnergy);
+    bool escaped = false;
     vec3 planets[3];
     for (int i = 0; i < 3; i++) {
         float a = orbitAngle(i);
@@ -169,22 +220,40 @@ void main() {
         pixel = vec4(drawSheet(offset + vec3(0, -1.9, 0), direction, planets), 1.);
         return;
     }
-    for (int k = 0; k < (qualityLevel == 2 ? 420 : qualityLevel == 0 ? 140 : 210); k++) {
+    for (int k = 0; k < (qualityLevel == 2 ? 640 : qualityLevel == 0 ? 225 : 380); k++) {
         float r = length(p);
-        if (r < 1.015) {
-            trans = 0.;
+        if (r > 36. && dot(p, v) > 0.) {
+            escaped = true;
             break;
         }
-        if (r > 36. && dot(p, v) > 0.)
-            break;
-        float ds = (qualityLevel == 2   ? .5
-                    : qualityLevel == 0 ? 1.5
-                                        : 1.) *
-                   clamp(.065 * r, .045, 1.7);
-        vec3 acc = lensOn != 0 ? -1.5 * L2 * p / pow(r, 5.) : vec3(0);
-        vec3 next = p + ds * v + .5 * ds * ds * acc;
+        vec3 next;
+        if (lensOn != 0) {
+            float pace = qualityLevel == 2 ? .055 : (qualityLevel == 0 ? .14 : .09);
+            float h = pace / max(max(1. / beam.invR, length(beam.u)), 2.);
+            if (beam.dInvR > 0.)
+                h = min(h, .42 * (1. / horizon - beam.invR) / max(beam.dInvR, .00001));
+            Beam b = rk4(beam, h, spin, l, term);
+            if (!(b.invR < 1. / (horizon + .003))) {
+                trans = 0.;
+                break;
+            }
+            next = (.5 / max(b.invR, .00001)) * rotateAz(b.n, b.psi);
+            beam = b;
+        } else {
+            if (r < .5 * horizon) {
+                trans = 0.;
+                break;
+            }
+            next = p + clamp(.065 * r, .045, 1.7) * v;
+        }
         vec3 segment = next - p;
         float seg2 = dot(segment, segment);
+        if (lensOn != 0 && seg2 > 1e-15)
+            v = segment * inversesqrt(seg2);
+        if (shadowTest != 0) {
+            p = next;
+            continue;
+        }
         float nearest = 1.1;
         int hit = -1;
         for (int i = 0; i < 3; i++) {
@@ -206,17 +275,24 @@ void main() {
         if (p.y * next.y <= 0. && abs(p.y - next.y) > 1e-6) {
             vec3 q = mix(p, next, p.y / (p.y - next.y));
             float rad = length(q.xz), a = atan(q.z, q.x);
-            if (rad > 2.8 && rad < 6.2) {
-                float edge = smoothstep(2.8, 3.03, rad) * (1. - smoothstep(4.6, 6.2, rad));
-                float phase = a - camera.w * .45 / pow(rad / 3., 1.5);
+            float rM = 2. * rad;
+            const float outerM = 12.4;
+            if (rM > diskInnerM && rM < outerM) {
+                float edge = smoothstep(diskInnerM, diskInnerM + .12, rM) *
+                             (1. - smoothstep(11.2, outerM, rM));
+                float r32 = rM * sqrt(rM);
+                float omega = 1. / (r32 + spin);
+                float phase = a - camera.w * 6.6 * omega;
                 float folds = noise(vec2(rad * 8. + sin(phase * 3. + rad * 4.) * .28,
                                          2. * sin(phase) + cos(phase * 2.)));
                 float threads = .58 + .42 * sin(rad * 58. + 3. * folds + 1.4 * sin(phase * 3.));
-                float heat = clamp((6.2 - rad) / 3.4, 0., 1.);
-                vec3 gas = mix(vec3(1., .14, .024), vec3(1., .81, .45), heat * heat);
-                float boost =
-                    clamp(1. + .55 * dot(normalize(vec3(-q.z, 0, q.x)), normalize(-v)), .5, 1.55);
-                color += trans * edge * gas * (.4 + 2.8 * folds * threads) * boost;
+                float radialFlux = 24. * pow(6. / rM, 3.) * (1. - sqrt(diskInnerM / rM));
+                float heat = radialFlux / (radialFlux + 1.);
+                vec3 gas = mix(vec3(1., .20, .045), vec3(1., .84, .55), heat);
+                float inverseUt = sqrt(max(0., 1. - 3. / rM + 2. * spin / r32)) / (1. + spin / r32);
+                float g = observerEnergy * inverseUt / max(1.e-5, 1. - omega * l);
+                float g2 = g * g;
+                color += trans * edge * gas * (.32 + 1.8 * folds * threads) * radialFlux * g2 * g2;
                 trans *= 1. - .73 * edge;
             }
             for (int i = 0; i < 3; i++) {
@@ -241,11 +317,13 @@ void main() {
             trans = 0.;
             break;
         }
-        float rn = length(next);
-        vec3 accNext = lensOn != 0 ? -1.5 * L2 * next / pow(max(rn, .8), 5.) : vec3(0);
-        v += .5 * ds * (acc + accNext);
         p = next;
     }
-    color += trans * sky(normalize(v));
+    if (shadowTest != 0) {
+        pixel = vec4(vec3(escaped ? 1. : 0.), 1.);
+        return;
+    }
+    if (escaped)
+        color += trans * sky(normalize(v));
     pixel = vec4(pow(1. - exp(-color * 1.25), vec3(1. / 2.2)), 1);
 }
