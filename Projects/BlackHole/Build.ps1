@@ -1,5 +1,13 @@
 $ErrorActionPreference='Stop'
-. "$PSScriptRoot/../../BuildEnv.ps1"
+$root = (Get-Item -LiteralPath $PSScriptRoot).Parent
+while ($root.Parent -and !(Test-Path -LiteralPath "$($root.FullName)/BuildEnv.ps1")) {
+    $root = $root.Parent
+}
+if (Test-Path -LiteralPath "$($root.FullName)/BuildEnv.ps1") {
+    . "$($root.FullName)/BuildEnv.ps1"
+} else {
+    . "$($root.FullName)/Simulations/BuildEnv.ps1"
+}
 $out=(New-Item -ItemType Directory -Force "$PSScriptRoot/build").FullName
 Push-Location $out
 try {

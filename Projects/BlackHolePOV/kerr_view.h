@@ -18,9 +18,29 @@ struct FlashView {
         clock = 0;
     }
 
+    static fs::path findPython(fs::path folder) {
+        wchar_t path[32768]{};
+        const auto length = GetEnvironmentVariableW(L"SIMULATION_TOOLS", path, 32768);
+        if (length && length < 32768) {
+            auto python = fs::path(path) / L"python/python.exe";
+            if (fs::is_regular_file(python)) return python;
+        }
+        for (;;) {
+            for (const auto &tools : {folder / L"Tools", folder / L"Simulations/Tools"}) {
+                const auto python = tools / L"python/python.exe";
+                if (fs::is_regular_file(python)) return python;
+            }
+            if (folder == folder.root_path()) break;
+            folder = folder.parent_path();
+        }
+        const auto found = SearchPathW(nullptr, L"python.exe", nullptr, 32768, path, nullptr);
+        if (found && found < 32768) return path;
+        throw std::runtime_error("Set SIMULATION_TOOLS to your Tools folder or add Python to PATH.");
+    }
+
     void load(const fs::path &build) {
         const auto root = build.parent_path();
-        const auto python = root.parent_path().parent_path() / L"Tools/python/python.exe";
+        const auto python = findPython(root);
         wchar_t tempDir[MAX_PATH]{}, file[MAX_PATH]{};
         if (!GetTempPathW(MAX_PATH, tempDir) || !GetTempFileNameW(tempDir, L"bhp", 0, file))
             throw std::runtime_error("Cannot create temporary flash buffer");

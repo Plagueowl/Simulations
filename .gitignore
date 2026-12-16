@@ -1,9 +1,14 @@
 /Tools/
+/.stfolder/
+__pycache__/
+*.pyc
+*.ptx
 **/build/
 /Projects/OptixPathTracer/work/
 /Projects/OptixPathTracer/outputs/
 *.exe
 *.obj
+!plate.obj
 *.pdb
 *.lib
 *.exp

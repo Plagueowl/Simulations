@@ -4,7 +4,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
-TOOLS = ROOT.parents[2] / "Tools"
 cuda = C.WinDLL("nvcuda.dll")
 
 
@@ -15,8 +14,6 @@ def call(name, *args):
 
 
 def gpu():
-    os.environ["PATH"] = str(TOOLS / "cuda/bin") + os.pathsep + os.environ["PATH"]
-
     call("cuInit", 0)
     ctx = C.c_void_p()
     call("cuCtxCreate_v2", C.byref(ctx), 0, 0)
