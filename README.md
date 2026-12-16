@@ -4,7 +4,11 @@ These are my simulations and a short Blender scene. All the projects are in **Pr
 
 ## Run one on this PC
 
-Open Projects and pick a simulation. Open **Build.cmd**, then open the program named in its readme. For Caustics and Template, **Run.cmd** does both. Close the program before you build it again.
+If you just want to see the results, open **viewer.html** in BlackHoleFlash or TrefoilKnot. For Sosaiti, open **Sosaiti.html**. These run in a browser.
+
+If a project has **Run.cmd**, open that to run it. For the rest, open **Build.cmd** and then the program named in its readme. Close the program before you build it again.
+
+I keep the whole project in one folder so I can move it around. The scripts look for **Tools** on the way up. If you keep it somewhere else, set **SIMULATION_TOOLS** to the full path of your Tools folder. Run **Build.cmd** again after moving a project that needs a build.
 
 ## Set up another Windows PC
 
@@ -16,6 +20,10 @@ cd /d D:\Simulations\Projects\WormholePOV
 Build.cmd
 build\WormholePOV.exe
 ```
+
+## For the GPU projects
+
+I use an NVIDIA GPU for Fish Eye, Black Hole Flash, Trefoil Knot and the flash view in Black Hole POV. I used Python 3.12 and the CUDA Toolkit 12.8. If you set these up on your PC, make sure `python` works in the x64 prompt above and `CUDA_PATH` points to your CUDA Toolkit folder. The repo comes with **CompileCuda.py** for these projects.
 
 ## Extra tools for the path tracer
 
@@ -41,6 +49,10 @@ See how light bends around a black hole with planets nearby.
 
 Place a camera near the black hole and see what it looks like from there.
 
+[Black hole flash](Projects/BlackHoleFlash/README.md)
+
+If something flashes once near a black hole, why do I see it more than once? Follow the light that takes the longer way around.
+
 [Wormhole](Projects/Wormhole/README.md)
 
 Drop a probe through a wormhole or fire a single light ray and follow its path.
@@ -52,6 +64,18 @@ Put the camera on the wormhole and fly through the long passage to the other sid
 [Caustics](Projects/Caustics/README.md)
 
 Move a light around glass and see where the light lands on the floor.
+
+[Fish Eye](Projects/Fish_eye/README.md)
+
+I wanted to see what a fish sees from inside a fishbowl. Move closer to the glass and see how the room changes.
+
+[Trefoil knot](Projects/TrefoilKnot/README.md)
+
+Watch a knot in a fluid come apart. Move the slider to see where the loops split.
+
+[Sosaiti](Projects/Sosaiti/README.md)
+
+I wanted to see how the same people would do under different governments. Give them the same drought and see who gets enough food and which governments fall.
 
 [Simulation starter](Projects/Template/README.md)
 
