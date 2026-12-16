@@ -1,0 +1,1201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sosaiti · Society simulator</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#203530;background:#f5f4ed;font:16px/1.5 "Segoe UI",Arial,sans-serif}main,header .inner,nav .inner,footer{max-width:1320px;margin:auto}header{background:#163a34;color:#fffaf0}header .inner{padding:30px clamp(18px,4vw,60px) 29px;display:flex;align-items:center;gap:19px}h1,h2,h3,p{margin:0}h1,h2{font-family:Georgia,serif;font-weight:normal}h1{font-size:clamp(40px,5vw,66px);line-height:1}header p{color:#d6e3d6;font-size:15px;max-width:450px}header .seal{height:46px;width:46px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:rotate(-4deg)}.seal i{border:2px solid #ccdaac;border-radius:10px 3px 8px 2px}.seal i:nth-child(2),.seal i:nth-child(3){background:#ccdaac}nav{border-bottom:1px solid #d2d8ca;background:#e9ecdf}nav .inner{padding:0 clamp(18px,4vw,60px);display:flex;gap:clamp(10px,2vw,32px);flex-wrap:wrap}nav button{background:none;color:#354942;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 0 10px;font-size:15px}nav button[aria-pressed=true]{border-bottom-color:#135f50;font-weight:700;color:#125144}button,select,input{font:inherit}button,select,input[type=range],summary{cursor:pointer}button{border:1px solid #acb9ac;background:#fffdf6;color:#24483e;border-radius:6px;padding:8px 14px;font-weight:600}button.primary{color:white;background:#185d50;border-color:#185d50}button:disabled{opacity:.48;cursor:default}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #bc722d;outline-offset:3px}main{padding:28px clamp(18px,4vw,60px) 20px}.two{display:grid;grid-template-columns:245px minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}aside{border-left:3px solid #a9b996;padding:0 0 0 16px}h2{font-size:clamp(27px,3vw,38px);line-height:1.15;letter-spacing:-.025em}h3{font-size:17px;margin:0 0 6px}p.muted,.muted,small{color:#52635a}label{display:flex;flex-direction:column;font-weight:600;font-size:14px;gap:4px;min-width:0}select,input[type=number]{min-width:0;max-width:100%;padding:7px 9px;border:1px solid #aeb9a9;border-radius:5px;color:#243b31;background:#fffef8}input[type=range]{width:100%;accent-color:#206455}.fields{display:grid;gap:12px}.row{display:flex;align-items:end;flex-wrap:wrap;gap:12px}.row>*{max-width:100%}.row label{flex:1 1 160px}.lead{margin-top:6px;max-width:78ch}.heading{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:14px}.panel{background:#fffdf6;border:1px solid #d7dbce;border-radius:10px;padding:clamp(14px,2vw,25px);min-width:0}.stack{display:grid;gap:20px}.chart{width:100%;height:auto;display:block}.chart text{font-family:"Segoe UI",sans-serif;fill:#53645b;font-size:12px}.legend{display:flex;gap:7px 14px;flex-wrap:wrap;margin-top:8px;font-size:13px}.sw{display:inline-block;width:19px;height:4px;margin:0 6px 3px 0;border-radius:1px}.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:14px;margin:15px 0}.statrow dt{font-size:13px;color:#52635a}.statrow dd{margin:0;font:26px/1.2 Georgia,serif}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:normal;font-size:14px;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px;border-bottom:1px solid #dfe2d8}thead{color:#536459}th:first-child,td:first-child{text-align:left}tbody th{font-weight:600}caption{text-align:left;font-size:13px;color:#56665c}summary{font-weight:600}details>p,details>.fields,details>dl,details>.scroll{margin-top:10px}details .fields{margin-bottom:6px}dl.rules{display:grid;grid-template-columns:minmax(95px,.32fr) 1fr;gap:10px 15px;margin:10px 0}dl.rules dt{font-weight:650}dl.rules dd{margin:0}.callout{padding:10px 13px;background:#e9edde;border-left:3px solid #798e61;border-radius:2px}.timeline{margin:8px 0 0;padding-left:22px}.timeline li{padding:2px 0}.inspect{margin:12px 0}footer{font-size:13px;color:#55665c;padding:8px clamp(18px,4vw,60px) 25px}.notes{max-width:870px}.notes section{margin:24px 0}.notes li{margin:6px 0}.notes a{color:#125b4d}.mono{font-variant-numeric:tabular-nums}.compact{font-size:14px}[hidden]{display:none!important}.play-controls{margin:16px 0}.status{min-height:1.4em}.year-control{min-width:135px}.year-control span{display:flex;justify-content:space-between}.actions{display:flex;gap:8px;flex-wrap:wrap}.rule{border-top:1px solid #d3d8cc;margin:15px 0;padding-top:12px}.tagline{margin-left:auto}.notes h3{margin-top:12px}
+@media(max-width:800px){.two{grid-template-columns:1fr}aside .fields{grid-template-columns:repeat(auto-fit,minmax(144px,1fr))}aside details{margin-top:12px}aside{border:none;padding:0}.tagline{max-width:250px}.scroll table{min-width:490px}header .inner{gap:12px}.two{gap:18px}}
+@media(max-width:550px){header .inner{flex-wrap:wrap;padding-top:18px;padding-bottom:18px}header .tagline{margin:0;max-width:none;flex-basis:100%}header .seal{width:32px;height:32px}nav .inner{gap:8px 16px}nav button{font-size:14px;padding:7px 0}.panel{padding:13px}.legend{font-size:12px}.rules{font-size:14px}.row label{flex-basis:130px}}
+header .inner {padding-block:20px}
+header h1 {font-size:clamp(36px,4vw,52px)}
+header .seal {width:36px;height:36px}
+main {padding-top:22px}
+button:hover:not(:disabled) {filter:brightness(.95)}
+.explorer-tools {display:grid;grid-template-columns:1.1fr 1fr minmax(235px,1.25fr) auto;gap:18px;align-items:end}
+.year-box label {display:block}
+.transport {display:flex;align-items:center;gap:6px;margin-top:4px}
+.transport input {min-width:30px;margin:0}
+.transport button {padding:4px 11px;min-height:37px}
+.transport #autoplay {min-width:72px}
+.settings-caption {display:flex;gap:4px 14px;align-items:center;flex-wrap:wrap;margin-top:-9px;color:#54665b;font-size:14px}
+button.text-button {background:none;border:0;padding:3px 0;text-decoration:underline;text-underline-offset:4px;color:#146254;font-size:14px}
+.explorer-panel {padding:0;overflow:hidden}
+.diagram-tabs {display:flex;gap:8px 24px;flex-wrap:wrap;border-bottom:1px solid #d7dbce;padding:6px 24px 0}
+.diagram-tabs button {background:transparent;border:none;border-radius:0;padding:10px 0;border-bottom:3px solid transparent;color:#596a60;font-size:15px}
+.diagram-tabs button[aria-pressed=true] {border-color:#1c6859;color:#115045}
+.diagram-layout {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr)}
+.diagram-field,.explanation {padding:clamp(17px,2.2vw,30px);min-width:0}
+.diagram-field h2 {font-size:clamp(25px,2.35vw,34px)}
+#figure-caption {margin:6px 0 16px}
+.explanation {border:0;border-left:1px solid #d7dbce;background:#f0f2e7;font-size:15px}
+.explanation h3 {font:normal 25px/1.2 Georgia,serif;letter-spacing:-.01em;margin-bottom:9px}
+.explanation p+p,.notes p+p {margin-top:10px}
+.explanation .rule {margin:12px 0}
+.explanation select {width:100%}
+.map-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.district {display:flex;flex-direction:column;gap:7px;min-width:0;align-items:stretch;padding:13px 15px;background:#f0f3e8;border:1px solid #e0e7d9;text-align:left;font-weight:400}
+.district.dry {background:#fcf0da;border-color:#eedabb}
+.district[aria-pressed=true] {border-color:#185d50;box-shadow:inset 0 0 0 1px #185d50}
+.place {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 8px;font-size:14px}
+.place strong {font-family:Georgia,serif;font-size:21px;font-weight:400}
+.place em {font-style:normal;font-weight:600;color:#854516}
+.place .coverage {font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.marks {display:grid;grid-template-columns:repeat(auto-fill,minmax(12px,1fr));gap:4px;align-content:center;min-height:48px;flex:1}
+.mark {width:10px;height:10px;display:inline-block;background:#267665;border-radius:100%;align-self:center;justify-self:center}
+.mark.low {background:#b04d26;border-radius:2px}
+.mark.mid {background:transparent;border:2px solid #9c7019}
+.mark.tracked {outline:2px solid #182d28;outline-offset:2px}
+.mark-key {display:flex;flex-wrap:wrap;gap:5px 16px;font-size:13px;margin-top:13px}
+.mark-key i {margin-right:5px}
+.map-caption {font-size:13px;color:#55665b}
+.facts {margin:10px 0}
+.facts div {display:flex;gap:12px;justify-content:space-between;padding:4px 0;border-bottom:1px solid #dce1d4;font-size:14px}
+.facts dd {margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+#family-data {margin-top:7px;font-size:14px}
+#household-picker {margin-top:17px}
+.mini-spark {height:38px;display:grid;grid-template-columns:repeat(20,1fr);gap:3px;align-items:end;margin:9px 0 5px}
+.mini-spark i {background:#528572;min-height:2px}
+.mini-spark i.low {background:#b04d26}
+.mini-spark .now {outline:2px solid #1e3e35;outline-offset:1px}
+.flow-graphic {display:block;width:100%;height:auto}
+.flow-columns {display:grid;grid-template-columns:1fr 1fr;gap:14px 24px}
+.flow-line {display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px;font-size:14px}
+.flow-line strong {font-variant-numeric:tabular-nums;white-space:nowrap}
+.flow-line span {min-width:0}
+.flow-line i {width:9px;height:9px;display:inline-block;margin-right:6px;border-radius:2px}
+.order {display:grid;gap:22px;margin:8px 0}
+.phase {padding:11px 14px;background:#e8eee3;border-radius:6px;position:relative;font-size:14px}
+.phase strong {display:block;font-size:17px;color:#183e36}
+.phase+.phase::before {content:'↓';font-size:19px;line-height:22px;position:absolute;left:24px;top:-23px;color:#2e6653}
+.phase:last-child {background:#ebe6cc}
+.vote {display:flex;align-items:center;gap:8px;margin-top:6px}
+.vote>span:first-child {width:108px}
+.vote .bar {flex:1;background:#d2dece;height:10px}
+.bar i {display:block;background:#267665;height:100%}
+.vote b {min-width:28px;text-align:right}
+.history-key {display:flex;flex-wrap:wrap;gap:4px 15px;font-size:13px;color:#465c51;margin:10px 0}
+.history-key b {padding:1px 5px;border-radius:3px}
+.track {display:grid;gap:3px;grid-template-columns:157px repeat(20,minmax(0,1fr));margin:5px 0;align-items:center}
+.track>strong {font-size:14px;font-weight:600}
+.track>button,.track>span {display:grid;place-items:center;min-width:0;min-height:32px;font-size:13px;font-variant-numeric:tabular-nums;padding:0;border:0;border-radius:4px}
+.track>button {background:transparent;color:#344d43}
+.track .ok {background:#e6ede2;color:#36594e}
+.watch {background:#f4e3bd;color:#794209}
+.hit {background:#a94525;color:white}
+.track .now {box-shadow:inset 0 0 0 2px #183e36}
+.track button.now {background:#193e35;color:white}
+.track .shock:not(.now) {background:#eee6d0}
+.year-report {margin-top:13px;display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;font-size:15px}
+.year-report b {display:block;margin-bottom:3px}
+.causes {display:grid;gap:7px;margin:16px 0}
+.chain {display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr;gap:3px;align-items:stretch}
+.chain>span {display:flex;flex-direction:column;justify-content:center;padding:9px 12px;background:#edf1e7;color:#365044;border-radius:5px;font-size:14px}
+.chain b {font-size:15px;line-height:1.3;margin-bottom:3px}
+.chain>i {align-self:center;text-align:center;font-style:normal;color:#577462}
+.chain .under {background:#faebd5;color:#763d19}
+.chain .critical {background:#f5dfd3;color:#832d17}
+.decision-note {font-size:14px;max-width:95ch;margin-bottom:14px}
+.choose-row {background:transparent;text-align:left;padding:0;border:0;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.alternative-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.alt {padding:14px;background:#f0f3e9;border-radius:6px}
+.alt:last-child {background:#ebeff2}
+.alt p {font-size:14px;margin-top:10px}
+.alt .bar {height:9px;background:#dce3d5}
+.alt:last-child .bar i {background:#3d6984}
+.paired-value {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin:6px 0;font-size:14px}
+.notes,#play {margin-inline:auto}
+.stack,.two,.explorer-tools,.year-box,.panel {min-width:0}
+.stack {grid-template-columns:minmax(0,1fr)}
+@media(max-width:1000px){
+  .explorer-tools {grid-template-columns:1fr 1fr;gap:10px 18px}
+  .explorer-tools>button {justify-self:start}
+  .diagram-layout {grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr)}
+  .diagram-field,.explanation {padding:17px}
+  .district {padding:10px}
+  .track {grid-template-columns:136px repeat(20,minmax(0,1fr))}
+  .track>strong {font-size:13px}
+}
+@media(max-width:780px){
+  .diagram-layout {grid-template-columns:1fr}
+  .explanation {border-left:0;border-top:1px solid #d7dbce}
+  .diagram-tabs {gap:0 16px;padding-inline:15px}
+  .track {grid-template-columns:repeat(20,minmax(0,1fr));gap:2px}
+  .track>strong {grid-column:1/-1}
+  .track>button,.track>span {font-size:12px;min-height:29px}
+  .year-report {grid-template-columns:1fr}
+}
+@media(max-width:550px){
+  .explorer-tools {grid-template-columns:minmax(0,1fr)}
+  .explorer-tools>button {justify-self:stretch}
+  .diagram-tabs {display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+  .diagram-tabs button {font-size:14px}
+  .map-grid {gap:6px}
+  .place {flex-direction:column;gap:0;font-size:12px}
+  .place strong,.place .coverage {font-size:18px}
+  .map-caption {font-size:12px}
+  .marks {grid-template-columns:repeat(auto-fill,minmax(9px,1fr));gap:4px}
+  .mark {width:8px;height:8px}
+  .alternative-grid,.flow-columns {grid-template-columns:minmax(0,1fr)}
+  .track {gap:1px}
+  .track>button,.track>span {font-size:11px;border-radius:2px;min-height:26px}
+  .track button:nth-child(even):not(.now):not(:nth-child(2)) {font-size:0}
+  .diagram-field,.explanation {padding:13px}
+  .chain {grid-template-columns:minmax(0,1fr);gap:0}
+  .chain>i {transform:rotate(90deg);line-height:19px}
+  .causes {gap:16px}
+  .chain>span {padding:8px 12px}
+}
+
+</style></head>
+<body>
+<header><div class="inner"><div class="seal" aria-hidden="true"><i></i><i></i><i></i><i></i></div><h1>Sosaiti</h1><p class="tagline">One population, different institutions. Follow households, grain and public money through twenty years.</p></div></header>
+<nav aria-label="Simulator views"><div class="inner"><button data-tab="explore" aria-pressed="true">Explore a year</button><button data-tab="compare" aria-pressed="false">Compare societies</button><button data-tab="play" aria-pressed="false">Govern a society</button><button data-tab="grain" aria-pressed="false">Grain reserves</button><button data-tab="notes" aria-pressed="false">Model notes</button></div></nav>
+<main>
+<section id="explore" class="stack">
+  <div class="explorer-tools">
+    <label>Society<select id="lens-society"></select></label>
+    <label>Scenario<select id="lens-scenario"></select></label>
+    <div class="year-box">
+      <label for="lens-year">Year <output id="lens-year-text">7</output> of 20</label>
+      <div class="transport">
+        <button id="step-back" aria-label="Previous year">‹</button>
+        <input id="lens-year" type="range" min="1" max="20" step="1" value="7">
+        <button id="step-next" aria-label="Next year">›</button>
+        <button id="autoplay" aria-pressed="false">Play</button>
+      </div>
+    </div>
+    <button id="collapse-example" class="primary">Replay a collapse</button>
+  </div>
+  <div class="settings-caption"><span id="lens-settings"></span><button id="adjust-world" class="text-button">Change conditions</button></div>
+  <section class="panel explorer-panel">
+    <div class="diagram-tabs" role="group" aria-label="Choose a diagram">
+      <button data-view="people" aria-pressed="true">Households</button>
+      <button data-view="food" aria-pressed="false">Grain supply</button>
+      <button data-view="money" aria-pressed="false">Public money</button>
+      <button data-view="power" aria-pressed="false">Who decides?</button>
+    </div>
+    <div class="diagram-layout">
+      <div class="diagram-field">
+        <h2 id="figure-title"></h2><p id="figure-caption" class="compact muted"></p>
+        <div id="figure"></div>
+      </div>
+      <aside class="explanation">
+        <div id="reading"></div>
+        <div id="household-picker">
+          <label>Follow a household<select id="family"></select></label>
+          <div id="family-data"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="heading"><h2>When does hardship become a crisis?</h2><button class="text-button" id="jump-event">Jump to first crisis</button></div>
+    <p id="timeline-intro" class="compact"></p>
+    <div id="crisis-path"></div>
+    <div id="crisis-grid"></div>
+    <div id="year-report" class="year-report"></div>
+    <details class="rule"><summary>How to read the three tests</summary>
+      <p>Each test needs three consecutive years. A food crisis requires national coverage below 85%. Societal breakdown also requires services below 70% in those same years. A government falls when support is below 69% and services are below 65% for three years, even if food coverage has improved.</p>
+      <p>After a government falls, caretaker councils take over next year. They start with local deposits and inherit existing stores. Recovery from breakdown means food and services both meet their thresholds again.</p>
+    </details>
+  </section>
+  <section class="panel">
+    <div class="heading"><h2>What would change?</h2><label>Repeat this history with one change<select id="alternative"></select></label></div>
+    <div id="paired-run"></div>
+  </section>
+</section>
+<section id="compare" class="two" hidden>
+<aside><h3>Shared starting conditions</h3><div class="fields" id="world-fields">
+<label>Scenario<select id="scenario"></select></label>
+<label>Districts in drought<select id="affected"><option value="1">One of four</option><option value="2" selected>Two of four</option><option value="4">All four</option></select></label>
+<label>Target harvest loss<select id="loss"><option value="0">0%</option><option value="25">25%</option><option value="50" selected>50%</option><option value="75">75%</option></select></label>
+<label>Roads during drought<select id="roads"><option value="0">Closed</option><option value="50">Half of each shipment arrives</option><option value="100">Open</option></select></label>
+<label>Starting seed<input id="seed" type="number" min="0" max="999999" value="42" step="1" required></label>
+<button id="run" class="primary" type="button">Run comparison</button>
+</div><details class="rule"><summary>Build a custom society</summary><div class="fields">
+<label>Political rules<select id="custom-gov"></select></label><label>Production and exchange<select id="custom-econ"></select></label>
+<label>Reserves pooled nationally<select id="custom-pool"></select></label><div class="actions"><button id="add-custom">Compare custom</button><button id="remove-custom" hidden>Remove</button></div></div></details>
+<p class="compact muted status" id="compare-status" role="status"></p></aside>
+<div class="stack">
+<section class="panel"><div class="heading"><div><h2>Twenty years under pressure</h2><p id="world-title" class="muted compact"></p></div><label>Trace<select id="metric"></select></label></div>
+<div id="trend"></div><div id="trend-legend" class="legend"></div></section>
+<section class="panel"><h2>Which societies reach crisis?</h2><p id="batch-caption" class="lead compact"></p><div class="scroll" id="batch-table"></div>
+<p class="muted compact">Each count is out of 40 simulated histories. The same history can meet several thresholds.</p></section>
+<section class="panel"><div class="heading"><h2>Inside one society</h2><button id="see-year">Explore this year</button></div><div class="row inspect"><label>Society<select id="inspect-society"></select></label><label class="year-control"><span>Year <output id="year-value"></output></span><input type="range" id="year" min="1" max="20" value="7"></label></div><div id="profile"></div><div id="inspect-data"></div><details class="rule"><summary>Events over twenty years</summary><ol id="events" class="timeline"></ol></details></section>
+</div></section>
+<section id="play" class="notes" hidden><div class="panel">
+<h2>Govern a society</h2><p class="lead">Take one budget decision each year, alone or as a group. An automatic government plays the same history alongside you.</p>
+<div class="row play-controls"><label>Starting institutions<select id="play-preset"></select></label><button type="button" id="start-game" class="primary">Start new session</button></div><p id="play-setup" class="compact muted"></p>
+<div id="session" hidden><div class="rule"><h3 id="next-year"></h3><p id="brief" class="compact"></p></div>
+<div id="decisions" class="row play-controls"><label>Annual budget<select id="play-plan"></select></label><label>New grain pooled nationally<select id="play-pool"></select></label><button class="primary" id="advance">Advance one year</button></div>
+<div id="play-result" aria-live="polite"></div><div id="play-flows" hidden><div class="heading rule"><h3 id="played-title"></h3><label>Follow the flow<select id="played-flow"><option value="food">Grain supply</option><option value="money">Public money</option></select></label></div><div id="played-chart"></div><p class="compact" id="played-note"></p></div><details class="rule"><summary>Decision history</summary><div class="scroll" id="play-history"></div></details></div>
+</div></section>
+<section id="grain" class="notes" hidden><div class="panel"><h2>Who controls the grain reserves?</h2><p class="lead">Replay the original four-district experiment. Each district normally grows 108 units a year and needs 100. A five-year drought begins in year 4.</p><div class="row play-controls">
+<label>Districts in drought<select id="g-districts"><option value="1">One</option><option selected value="2">Two</option><option value="4">Four</option></select></label>
+<label>Harvest lost<select id="g-loss"><option value="0">0%</option><option value="25">25%</option><option selected value="50">50%</option><option value="75">75%</option></select></label>
+<label>National deliveries<select id="g-roads"><option selected value="0">Roads closed</option><option value="50">Half arrive</option><option value="100">All arrive</option></select></label>
+<label>Food needs shown<select id="g-view"><option selected value="worst">Worst-served district</option><option value="national">Whole country</option></select></label></div>
+<div id="g-trend"></div><div class="legend" id="g-legend"></div><div id="g-result" class="rule" aria-live="polite"></div>
+<details><summary>Rules and yearly values</summary><p class="compact">Each society begins with 200 units in reserve. District councils keep all stores locally, the federation pools half, and the unitary government pools all. Districts consume their own harvest and draw local reserves first. National reserves cover remaining needs proportionally. A national food crisis starts after three consecutive years below 85% coverage.</p><div class="scroll" id="g-table"></div></details></div></section>
+<section id="notes" class="notes" hidden>
+<h2>What the model assumes</h2>
+<section><h3>Reading the diagrams</h3>
+<p>One mark represents one household. Grain flows are measured in annual household rations. Public money is measured in fictional credits. Band width shows the share of total resources on each side. The center pools the amounts for accounting, even if a district cannot physically reach the national store. Totals use unrounded values.</p>
+<p>The comparison below the crisis timeline replays all 20 years from the same starting population and random draws. It changes only the named rule or shock. Later budgets, harvests and migration can then diverge. This describes a single seed, while Compare societies summarizes 40 seeds.</p></section>
+<section><h3>One world for every comparison</h3><p>Each seed generates the same 160 households, four equally populated districts, initial skills, savings, weather, potential succession events and migration draws for every government. Runs last 20 years. A drought or recession lasts from year 4 through year 8. Every new seed can change the affected districts, underlying yields and shock severity. Weather varies even in ordinary years. Roads change only during drought. Batch counts use the selected seed and the next 39 seeds.</p></section>
+<section><h3>Political institutions</h3><dl class="rules" id="gov-rules"></dl><p>All leaders choose from the same budget menu. Every society begins with the same emergency treasury, grain stock, population and technology. Presets also choose a reserve arrangement and an economy. The custom society lets you change one choice at a time.</p></section>
+<section><h3>How the vote works</h3><p>Households below 92% food coverage last year favor relief. Of the rest, those who saw service funding below 82% favor public services. Remaining households use a fixed preference, drawn at the start. On average 66% favor balance and 17% each favor relief or services. A tie favors balance, then relief, then services. A federal change always needs three district votes. Rulers in the dictatorship and monarchy draw a standing preference with roughly equal chances for each budget.</p></section>
+<section><h3>Production, trade and public money</h3><p>Households grow grain. Their productivity depends on skill, last year’s nutrition, local population pressure and weather. Within a district, the pooled share of output is distributed equally. Private production pools 0%, a mixed economy pools 40%, cooperatives pool 75%, and public planning pools 100%. Where exchange is enabled, hungry households buy from neighbors with surplus, limited by their cash. The price rises as local yields fall. Public planning distributes the district harvest equally before reserve relief.</p>
+<p>Each household needs one grain unit per year. Remaining surplus goes into local and national reserves. The starting stock and total storage ceiling are each 80 units. Local stores serve their own district. National dispatches are limited by the stock, roads and the logistics budget. Missing deliveries consume the shipped grain. Closed roads halt dispatches. The national allocation is proportional to unfilled need. Changes in pooling apply to new deposits.</p>
+<p>Households receive cash income scaled by skill, recession and last year’s services. They pay income tax and 0.66 units in household expenses, drawing down savings to zero. Public revenue and the treasury finance services and shipments. The annual operating budget is capped at 0.29 credits per household, full services cost 0.21, and a credit of logistics can dispatch eight grain units. Surplus treasury balances are capped at 0.24 credits per household. The balanced budget taxes 24% and allocates 26% of operating funds to logistics. Food relief uses 28% and 43%. Public services uses 26% and 12%.</p>
+<p>After distribution, a household receiving less than 88% of its needs can move to the best-served district if coverage there is over eight percentage points higher. Each eligible household has a 17% annual chance to move. All migration is internal. District counts are measured before that year’s moves. Savings inequality uses the Gini coefficient, from zero for equal savings toward one as savings concentrate.</p></section>
+<section><h3>What counts as collapse?</h3><dl class="rules">
+<dt>Food crisis</dt><dd>National food coverage stays below 85% for three consecutive years.</dd>
+<dt>Societal breakdown</dt><dd>National food coverage stays below 85% and public services below 70% in each of three consecutive years. Recovery is the first later year when both meet those thresholds.</dd>
+<dt>Government falls</dt><dd>Modeled support stays below 69% and services below 65% for three consecutive years. At the end of the third year, caretaker councils take office. New grain defaults to local stores. The original economic rules and existing stocks carry over.</dd>
+<dt>Modeled support</dt><dd>A bookkeeping assumption. Each year’s value is 25% last year’s value plus 75% of current conditions, weighted 55% toward food and 45% toward services.</dd></dl>
+<p>Ordinary elections and succession can replace leaders while the original institutions continue. A government fall and a societal breakdown are recorded independently. The session continues after either event.</p></section>
+<section><h3>How to interpret a run</h3><p>These rules and numerical thresholds are illustrative choices. The model covers food, savings, migration, public budgets and leadership. It omits foreign trade, conflict, births, deaths and many political freedoms. “One-party communist state” models one-party leadership with public planning. “Council communism” explores assemblies with worker cooperatives. Both are simplified institutional experiments. Real-country forecasts would require data, calibration and historical validation.</p>
+<p class="rule">Background reading · <a href="https://www.brookings.edu/books/growing-artificial-societies/">Agent-based societies</a> · <a href="https://ourworldindata.org/regimes-of-the-world-data">Political regime classifications</a> · <a href="https://www.oxfordlearnersdictionaries.com/us/definition/english/communism">Communism and ownership</a> · <a href="https://research-repository.uwa.edu.au/en/publications/unifying-research-on-socialecological-resilience-and-collapse/">Defining collapse</a></p></section>
+</section></main>
+<footer>Fictional societies · Deterministic simulation with matched random seeds</footer>
+<script>
+const Society = (() => {
+  "use strict";
+  const YEARS = 20, N = 160, SAMPLES = 40;
+  const districtNames = ["North", "East", "South", "West"];
+  const governments = {
+    parliament: "Parliamentary democracy", federal: "Federal democracy",
+    executive: "Personalist dictatorship", party: "One-party state",
+    council: "District councils", crown: "Absolute monarchy"
+  };
+  const economies = {
+    market: {name:"Private production", sharing:0, trade:true},
+    mixed: {name:"Mixed economy", sharing:0.4, trade:true},
+    planned: {name:"Public planning", sharing:1, trade:false},
+    commons: {name:"Worker cooperatives", sharing:0.75, trade:true}
+  };
+  const presets = [
+    ["parliament","Parliamentary democracy","parliament","mixed",0.75,"#00766d"],
+    ["executive","Personalist dictatorship","executive","mixed",0.75,"#af5624"],
+    ["party","One-party communist state","party","planned",0.75,"#8b467c"],
+    ["federal","Federal democracy","federal","mixed",0.5,"#406bb1"],
+    ["council","Council communism","council","commons",0,"#66792b"],
+    ["crown","Absolute monarchy","crown","market",1,"#8a6538"]
+  ].map(([id,name,gov,econ,pool,color])=>({id,name,gov,econ,pool,color}));
+  const scenarios = {ordinary:"Ordinary weather", drought:"Regional drought", recession:"Income recession", compound:"Drought and recession"};
+  const plans = {
+    balanced:{name:"Balanced budget",tax:0.24,logistics:0.26},
+    relief:{name:"Food relief",tax:0.28,logistics:0.43},
+    services:{name:"Public services",tax:0.26,logistics:0.12}
+  };
+  const defaults = {scenario:"drought", affected:2, loss:50, roads:0, seed:42};
+  const clamp = (x,low,high) => Math.min(high,Math.max(low,x));
+  function draw(seed,year,id,channel) {
+    let n = (seed ^ Math.imul(year+1,0x9e3779b1) ^ Math.imul(id+1,0x85ebca77) ^ Math.imul(channel+1,0xc2b2ae3d)) >>> 0;
+    n = Math.imul(n ^ (n>>>16),0x7feb352d);
+    n = Math.imul(n ^ (n>>>15),0x846ca68b);
+    return ((n ^ (n>>>16))>>>0)/4294967296;
+  }
+  function world(config, seed=config.seed) {
+    const rotation = Math.floor(draw(seed,0,0,0)*4);
+    const households = Array.from({length:N},(_,i)=>({
+      id:i,district:i%4,skill:0.62+0.76*draw(seed,0,i,1),cash:0.25+draw(seed,0,i,2),
+      loyalty:draw(seed,0,i,3),food:1
+    }));
+    const years = [];
+    const vulnerability = 0.80+0.42*draw(seed,0,0,4);
+    for(let year=1;year<=YEARS;year++) {
+      const inShock=year>=4 && year<=8;
+      const drought=inShock && ["drought","compound"].includes(config.scenario);
+      const recession=inShock && ["recession","compound"].includes(config.scenario);
+      const affected=Array.from({length:4},(_,d)=>drought && (d+4-rotation)%4<config.affected);
+      const common=0.93+0.14*draw(seed,year,0,5);
+      const harvest=affected.map((hit,d)=>common*(0.88+0.24*draw(seed,year,d,6))*(hit ? 1-clamp(config.loss/100*vulnerability,0,0.95):1));
+      years.push({harvest,affected,recession,road:drought?config.roads/100:1,
+        income: (recession?clamp(1-0.57*vulnerability,0.22,0.65):1)*(0.94+0.12*draw(seed,year,0,7))});
+    }
+    return {households,years,seed};
+  }
+  function initial(w,preset,trace=false) {
+    return {people:w.households.map(h=>({...h})),local:Array(4).fill(20*(1-preset.pool)),national:80*preset.pool,
+      treasury:16,services:1,support:1,gov:preset.gov,plan:"balanced",leader:0,turnovers:0,year:0,
+      streaks:{food:0,breakdown:0,state:0},first:{food:null,breakdown:null,state:null},history:[],last:[1,1,1,1],trace};
+  }
+  function politicianPreference(w,s) {
+    const roll=draw(w.seed,0,s.leader,8);
+    return roll<0.33?"services":roll<0.67?"balanced":"relief";
+  }
+  function winner(votes) {
+    return Object.keys(plans).reduce((best,k)=>votes[k]>votes[best]?k:best,"balanced");
+  }
+  function choosePolicy(w,s,events,decision) {
+    const year=s.year, gov=s.gov;
+    if(gov==="party") {
+      if(year%3===1) {
+        decision.kind="review";
+        if(year>1 && s.support<0.74){s.leader++;s.turnovers++;events.push("Party committee replaces its leader");}
+        s.plan=Math.min(...s.last)<0.88?"relief":s.services<0.85?"services":"balanced";
+        events.push("Planning committee selects " + plans[s.plan].name.toLowerCase());
+      }
+      return;
+    }
+    if(gov==="executive" || gov==="crown") {
+      const succession=gov==="crown" ? year===12 : year>1 && draw(w.seed,year,0,9)<0.075;
+      decision.kind=succession?"succession":"ruler";
+      if(succession){s.leader++;s.turnovers++;events.push(gov==="crown"?"Heir succeeds the monarch":"New executive takes office");}
+      s.plan=politicianPreference(w,s);
+      return;
+    }
+    const election=gov==="council" || year===1 || (gov==="parliament"?(year-1)%4===0:(year-1)%2===0);
+    if(!election)return;
+    const tally=()=>({balanced:0,relief:0,services:0});
+    const popular=tally(), localVotes=Array.from({length:4},tally);
+    for(const h of s.people){
+      const preference=h.food<0.92?"relief":s.services<0.82?"services":h.loyalty<0.17?"relief":h.loyalty>0.83?"services":"balanced";
+      popular[preference]++;localVotes[h.district][preference]++;
+    }
+    const regional=tally();
+    for(const votes of localVotes)if(Object.values(votes).some(Boolean))regional[winner(votes)]++;
+    Object.assign(decision,{kind:"election",popular,regional,localVotes});
+    let next=gov==="parliament"?winner(popular):winner(regional);
+    if(gov==="federal" && regional[next]<3)next=s.plan;
+    if(next!==s.plan){
+      s.turnovers++;s.plan=next;
+      events.push("New governing bloc adopts "+plans[next].name.toLowerCase());
+    }else if(gov!=="council")events.push("Governing bloc retains its mandate");
+  }
+  function advance(w,preset,s,manual=null) {
+    if(s.year>=YEARS)throw Error("This history is complete");
+    const shock=w.years[s.year++], events=[];
+    const decision={kind:"hold",gov:s.gov,previous:s.plan,priorSupport:s.support,
+      priorServices:s.services,priorWorst:Math.min(...s.last),caretaker:Boolean(s.first.state)};
+    choosePolicy(w,s,events,decision);
+    decision.choice=s.plan;
+    decision.leader=s.leader+1;
+    decision.override=manual?.plan||null;
+    const openingTreasury=s.treasury;
+    const openingGrain=s.national+s.local.reduce((a,b)=>a+b,0);
+    const households=s.trace?s.people.map(h=>({district:h.district,opening:h.cash})) : null;
+    const plan=plans[manual?.plan || s.plan], pool=manual?.pool ?? (s.first.state ? 0 : preset.pool);
+    const econ=economies[preset.econ];
+    const groups=Array.from({length:4},()=>[]);
+    for(const h of s.people)groups[h.district].push(h);
+    let revenue=0,harvest=0,traded=0;
+    const districtStats=groups.map((group,d)=>{
+      const land=clamp(Math.pow(40/Math.max(1,group.length),0.24),0.78,1.25);
+      const yields=group.map(h=>1.15*h.skill*land*shock.harvest[d]*(0.8+0.2*h.food));
+      const output=yields.reduce((a,b)=>a+b,0), mean=output/Math.max(1,group.length);
+      harvest+=output;
+      const wageFactor=shock.income*(0.80+0.20*s.services);
+      let supply=0, demand=0;
+      for(let i=0;i<group.length;i++){
+        const h=group[i];
+        const income=h.skill*wageFactor;
+        if(households)Object.assign(households[h.id],{harvest:yields[i],income,tax:income*plan.tax});
+        revenue+=income*plan.tax;
+        h.cash=Math.max(0,h.cash+income*(1-plan.tax)-0.66);
+        h.grain=(1-econ.sharing)*yields[i]+econ.sharing*mean;
+        supply+=Math.max(0,h.grain-1);
+      }
+      if(econ.trade && supply>0) {
+        const price=clamp(1.15/Math.max(0.1,mean),0.55,2.8);
+        for(const h of group){h.bid=Math.min(Math.max(0,1-h.grain),h.cash/price);demand+=h.bid;}
+        const amount=Math.min(supply,demand);
+        for(const h of group){
+          const sold=amount*Math.max(0,h.grain-1)/supply;
+          const bought=demand?amount*h.bid/demand:0;
+          h.grain+=bought-sold;h.cash=Math.max(0,h.cash+price*(sold-bought));
+        }
+        traded+=amount;
+      }
+      let surplus=0, deficit=0;
+      for(const h of group){
+        surplus+=Math.max(0,h.grain-1);h.food=Math.min(1,h.grain);deficit+=1-h.food;
+      }
+      s.local[d]+=surplus*(1-pool);s.national+=surplus*pool;
+      const localDraw=Math.min(s.local[d],deficit);
+      s.local[d]-=localDraw;
+      const fraction=deficit>0?localDraw/deficit:0;
+      for(const h of group)h.food+=(1-h.food)*fraction;
+      return {name:districtNames[d],count:group.length,output,deficit:Math.max(0,deficit-localDraw),
+        localDraw,surplus,departures:0,arrivals:0,short:0};
+    });
+    const funds=revenue+s.treasury;
+    const operatingBudget=Math.min(funds,0.29*N);
+    s.services=clamp(operatingBudget*(1-plan.logistics)/(0.21*N),0,1);
+    const deficit=districtStats.reduce((n,d)=>n+d.deficit,0);
+    const dispatch=shock.road>0?Math.min(s.national,deficit/shock.road,operatingBudget*plan.logistics*8):0;
+    s.national-=dispatch;
+    const delivered=dispatch*shock.road;
+    const fraction=deficit>0?Math.min(1,delivered/deficit):0;
+    let fed=0, shortHouseholds=0;
+    const shares=districtStats.map((d,i)=>{
+      let districtFood=0;
+      for(const h of groups[i]){h.food=clamp(h.food+(1-h.food)*fraction,0,1);districtFood+=h.food;if(h.food<0.85)shortHouseholds++;}
+      fed+=districtFood;
+      d.nationalDraw=d.deficit*fraction;
+      d.consumed=districtFood;
+      for(const h of groups[i]){
+        if(h.food<0.85)d.short++;
+        if(households)Object.assign(households[h.id],{food:h.food,cash:h.cash,own:Math.min(1,h.grain),next:i});
+      }
+      d.coverage=d.count?districtFood/d.count:null;
+      return d.coverage;
+    });
+    const coverage=fed/N;
+    s.treasury=clamp(funds-s.services*0.21*N-dispatch/8,0,0.24*N);
+    // Total reserve capacity is fixed. When pooling changes, existing stocks are grandfathered.
+    const capStocks=(amount,capacity,opening)=>Math.min(amount,Math.max(capacity,opening));
+    const prev=s.history.at(-1);
+    s.national=capStocks(s.national,0.5*N*pool,prev?.national ?? 80*preset.pool);
+    s.local=s.local.map((v,i)=>capStocks(v,20*(1-pool),prev?.local[i] ?? 20*(1-preset.pool)));
+    const stored=s.national+s.local.reduce((a,b)=>a+b,0);
+    if(stored>80){const ratio=80/stored;s.national*=ratio;s.local=s.local.map(v=>v*ratio);}
+    const cash=s.people.map(h=>h.cash).sort((a,b)=>a-b);
+    const cashSum=cash.reduce((a,b)=>a+b,0);
+    const gini=cashSum?cash.reduce((a,b,i)=>a+(2*i+1-N)*b,0)/(N*cashSum):0;
+    s.support=0.25*s.support+0.75*(0.55*coverage+0.45*s.services);
+    const tests={food:coverage<0.85-1e-9,breakdown:coverage<0.85-1e-9 && s.services<0.70-1e-9,state:s.support<0.69-1e-9 && s.services<0.65-1e-9};
+    for(const key of Object.keys(tests)){
+      s.streaks[key]=tests[key]?s.streaks[key]+1:0;
+      if(s.streaks[key]===3 && !s.first[key]){
+        s.first[key]=s.year;
+        events.push({food:"National food crisis begins",breakdown:"Food and public services break down",state:"Government falls. Caretaker councils take office"}[key]);
+        if(key==="state"){s.gov="council";s.plan="balanced";}
+      }
+    }
+    const best=shares.reduce((b,x,i)=>x!==null && (shares[b]===null || x>shares[b])?i:b,0);
+    let moves=0;
+    for(const h of s.people){
+      if(h.food<0.88 && shares[best]>shares[h.district]+0.08 && draw(w.seed,s.year,h.id,10)<0.17){
+        districtStats[h.district].departures++;
+        districtStats[best].arrivals++;
+        if(households)households[h.id].next=best;
+        h.district=best;moves++;
+      }
+    }
+    if(s.year===4 && (shock.affected.some(Boolean)||shock.recession))events.unshift("Shock begins");
+    if(s.year===9 && (w.years[7].affected.some(Boolean)||w.years[7].recession))events.unshift("Shock ends");
+    s.last=shares.map(v=>v??1);
+    const row={year:s.year,coverage,worst:Math.min(...shares.filter(x=>x!==null)),services:s.services,gini,support:s.support,
+      stocked:s.national+s.local.reduce((a,b)=>a+b,0),national:s.national,local:[...s.local],treasury:s.treasury,harvest,
+      traded,delivered,shortHouseholds,moves,districts:districtStats,events,plan:plan.name,pool,turnovers:s.turnovers,
+      decision,shock,households,streaks:{...s.streaks},openingGrain,openingTreasury,revenue,operatingBudget,
+      tax:plan.tax,logistics:plan.logistics,dispatch,serviceCost:s.services*0.21*N,transportCost:dispatch/8};
+    row.unstored=Math.max(0,openingGrain+harvest-fed-row.stocked-(dispatch-delivered));
+    row.excessFunds=Math.max(0,funds-row.serviceCost-row.transportCost-row.treasury);
+    s.history.push(row);
+    return row;
+  }
+  function run(w,p,trace=false){
+    const s=initial(w,p,trace);
+    for(let i=0;i<YEARS;i++)advance(w,p,s);
+    return s;
+  }
+  function summarize(s){
+    const h=s.history;
+    return {...s.first,lowFood:Math.min(...h.map(r=>r.coverage)),lowServices:Math.min(...h.map(r=>r.services)),
+      moves:h.reduce((n,r)=>n+r.moves,0),turnovers:s.turnovers,
+      recovery:s.first.breakdown?h.find(r=>r.year>s.first.breakdown && r.coverage>=0.85 && r.services>=0.70)?.year??null:null};
+  }
+  return {YEARS,N,SAMPLES,districtNames,governments,economies,presets,plans,scenarios,defaults,world,initial,advance,run,summarize};
+})();
+
+const originalGrain = (() => { const sum = values => values.reduce((a,b)=>a+b,0); function simulate(share, settings) {
+    let local = Array(4).fill(50 * (1 - share));
+    let pooled = 200 * share;
+    const history = [];
+    for (let year = 1; year <= 12; year++) {
+      const drought = year >= 4 && year <= 8;
+      const arrival = drought ? Number(settings.delivery) / 100 : 1;
+      const food = [];
+      for (let district = 0; district < 4; district++) {
+        const loss = drought && district < Number(settings.districts) ? Number(settings.loss) / 100 : 0;
+        const harvest = 108 * (1 - loss);
+        const surplus = Math.max(0, harvest - 100);
+        pooled += surplus * share;
+        local[district] += surplus * (1 - share);
+        const withdrawal = Math.min(local[district], Math.max(0, 100 - harvest));
+        local[district] -= withdrawal;
+        food.push(Math.min(harvest, 100) + withdrawal);
+      }
+      const shortfall = Math.max(0, 400 - sum(food));
+      const dispatch = arrival > 0 ? Math.min(pooled, shortfall / arrival) : 0;
+      const fractionMet = shortfall > 0 ? dispatch * arrival / shortfall : 0;
+      const delivered = food.map(value => value + (100 - value) * fractionMet);
+      pooled = Math.min(pooled - dispatch, 200 * share);
+      local = local.map(value => Math.min(value, 50 * (1 - share)));
+      history.push({year, national:sum(delivered), worst:Math.min(...delivered)});
+    }
+    return history;
+  }
+
+   return simulate; })();
+function createExplorer({state, selectYear, selectSociety, changeScenario, openComparison, fill}) {
+  const S = Society;
+  const get = id => document.getElementById(id);
+  const pct = x => (100 * x).toFixed(1) + "%";
+  const amount = x => x.toFixed(1);
+  const district = i => S.districtNames[i];
+  const budgetName = key => S.plans[key].name;
+  const fmtYear = year => year ? "year " + year : "none";
+  const firstEvent = s => Math.min(...Object.values(s.first).filter(Boolean));
+  const tests = [["food","Food crisis"],["breakdown","Societal breakdown"],["state","Government falls"]];
+  const views = Array.from(document.querySelectorAll("[data-view]"));
+  let view = "people";
+  let family = null;
+  let timer = null;
+  let paired = null;
+
+  function facts(rows) {
+    return '<dl class="facts">' + rows.map(([label,value]) =>
+      '<div><dt>' + label + '</dt><dd>' + value + '</dd></div>').join("") + '</dl>';
+  }
+
+  function showFamily(s, r) {
+    const h = r.households[family];
+    const change = h.cash - h.opening;
+    const movement = h.district !== h.next ? " Moves to " + district(h.next) + " at year-end." : "";
+    const bars = s.history.map(y => {
+      const food = y.households[family].food;
+      return '<i class="' + (food < .85 ? 'low ' : '') + (r.year === y.year ? 'now' : '') +
+        '" title="Year ' + y.year + ' · ' + pct(food) + '" style="height:' + pct(food) + '"></i>';
+    }).join("");
+    const hungry = s.history.filter(y => y.households[family].food < .85).length;
+    get("family-data").innerHTML = '<p>Year ' + r.year + ' in ' + district(h.district) + '. Food needs met <b>' +
+      pct(h.food) + '</b>.' + movement + '</p>' +
+      facts([["Grain before relief",h.own.toFixed(2)],["Grain from reserves",(h.food-h.own).toFixed(2)],
+        ["Income after tax",(h.income-h.tax).toFixed(2)],["Savings",h.cash.toFixed(2) + " (" + (change>0?"+":"") + change.toFixed(2) + ")"]]) +
+      '<div class="mini-spark" role="img" aria-label="Annual food coverage for household ' + (family+1) +
+      '. Below 85% in ' + hungry + ' years.">' + bars + '</div><p class="muted">Food coverage · ' + hungry +
+      ' of 20 years below 85%. The outline marks year ' + r.year + '.</p>';
+  }
+
+  function householdDiagram(s, r) {
+    if (family === null) {
+      family = r.households.reduce((lowest,h,id) => h.food < r.households[lowest].food ? id : lowest, 0);
+    }
+    const home = r.households[family].district;
+    const cards = r.districts.map((d,i) => {
+      const marks = r.households.map((h,id) => {
+        if (h.district !== i) return "";
+        const band = h.food < .85 ? "low" : h.food < 1-1e-9 ? "mid" : "";
+        return '<i aria-hidden="true" class="mark ' + band + (id===family ? " tracked" : "") + '"></i>';
+      }).join("");
+      const dry = r.shock.affected[i];
+      return '<button type="button" data-district="' + i + '" class="district' + (dry ? ' dry' : '') +
+        '" aria-pressed="' + (home===i) + '" ' + (d.count ? '' : 'disabled') + '>' +
+        '<span class="place"><strong>' + d.name + '</strong>' + (dry ? '<em>Drought</em>' : '') + '</span>' +
+        '<span class="place"><span class="coverage">' + (d.count ? pct(d.coverage) : "—") + '</span><span>' + d.count + ' households</span></span>' +
+        '<span class="marks">' + marks + '</span><span class="map-caption">' + d.short +
+        ' below 85% · ' + d.departures + ' leaving</span></button>';
+    }).join("");
+    get("figure").innerHTML = '<div class="map-grid">' + cards + '</div>' +
+      '<div class="mark-key"><span><i class="mark"></i>Fully fed</span><span><i class="mark mid"></i>85% to under 100%</span>' +
+      '<span><i class="mark low"></i>Below 85%</span><span><i class="mark tracked"></i>Followed household</span></div>';
+    const d = r.districts[home];
+    get("reading").innerHTML = '<h3>' + d.name + ' district</h3><p>' + d.name + ' harvested <b>' + amount(d.output) +
+      '</b> grain units for ' + d.count + ' households. Each needs one unit.</p>' +
+      facts([["Local reserves used",amount(d.localDraw)],["National deliveries",amount(d.nationalDraw)],
+        ["Unmet need",amount(Math.max(0,d.count-d.consumed))],["Arrivals / departures",d.arrivals+' / '+d.departures]]) +
+      '<p class="compact">' + (d.arrivals+d.departures ? 'After migration, ' + (d.count+d.arrivals-d.departures) +
+      ' households live here.' : 'No households moved into or out of this district this year.') + '</p>';
+    get("family").value = String(family);
+    showFamily(s,r);
+  }
+
+  function flowData(r, type) {
+    if (type==="food") {
+      return {
+        unit:"grain units",inputs:[["Harvest",r.harvest,"#2b7668"],["Opening stock",r.openingGrain,"#688649"]],
+        outputs:[["Consumed",r.coverage*S.N,"#267665"],["Stored for later",r.stocked,"#4f7894"],
+          ["Lost in transit",r.dispatch-r.delivered,"#b6542c"],["Above capacity",r.unstored,"#b28d47"]]
+      };
+    }
+    return {
+      unit:"credits",inputs:[["Tax revenue",r.revenue,"#2b7668"],["Opening treasury",r.openingTreasury,"#688649"]],
+      outputs:[["Public services",r.serviceCost,"#267665"],["Shipping cost",r.transportCost,"#b28d47"],
+        ["Closing treasury",r.treasury,"#4f7894"],["Above cash limit",r.excessFunds,"#b6542c"]]
+    };
+  }
+
+  function flowGraphic(r, type, width) {
+    const data = flowData(r,type);
+    const total = data.inputs.reduce((sum,part)=>sum+part[1],0);
+    const label = amount(total) + ' ' + data.unit;
+    const text = parts => parts.map(([name,value])=>name+" "+amount(value)).join(", ");
+    const alt = text(data.inputs)+" available. "+text(data.outputs)+".";
+    if (width<540) {
+      const bars = parts => parts.map(([name,value,color]) =>
+        '<div class="flow-line"><span>'+name+'</span><strong>'+amount(value)+'</strong></div>' +
+        '<div class="bar" style="height:8px;background:#e8eadf"><i style="background:'+color+';width:'+pct(value/total)+'"></i></div>').join("");
+      return '<div class="compact"><b>Sources</b>'+bars(data.inputs)+'<p class="callout rule">↓ '+label+' available</p>' +
+        '<b>Where it went</b>'+bars(data.outputs)+'</div>';
+    }
+    const markup = ['<svg class="flow-graphic" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+alt+
+      '" viewBox="0 0 660 320" font-family="Segoe UI, Arial, sans-serif"><title>'+alt+'</title>'];
+    const ribbonHeight = 145, center = 160;
+    function side(parts,source) {
+      const gap = 41;
+      const edge = source ? 145 : 515;
+      const textX = source ? 133 : 527;
+      const anchor = source ? 'end' : 'start';
+      const controlX = source ? 240 : 420;
+      let mid = center-ribbonHeight/2;
+      let end = mid - gap*(parts.length-1)/2;
+      for (const [name,value,color] of parts) {
+        const dy = ribbonHeight * value/total;
+        const baseline = end + dy/2;
+        if (dy > 1e-7) {
+          const curve = 'M '+edge+' '+end+' C '+controlX+' '+end+' '+controlX+' '+mid+' 330 '+mid+
+            ' v '+dy+' C '+controlX+' '+(mid+dy)+' '+controlX+' '+(end+dy)+' '+edge+' '+(end+dy)+' Z';
+          markup.push('<path d="'+curve+'" fill="'+color+'" fill-opacity=".35"/><rect x="'+(edge-4)+'" y="'+end+'" width="8" height="'+dy+'" fill="'+color+'"/>');
+        }
+        markup.push('<text x="'+textX+'" y="'+(baseline-4)+'" text-anchor="'+anchor+'" fill="#385149" font-size="14">'+name+'</text>'+
+          '<text x="'+textX+'" y="'+(baseline+15)+'" text-anchor="'+anchor+'" fill="#1b3933" font-size="17" font-weight="600">'+amount(value)+'</text>');
+        mid+=dy;
+        end+=dy+gap;
+      }
+    }
+    side(data.inputs,true);
+    side(data.outputs,false);
+    markup.push('<rect x="326" y="87.5" width="8" height="145" fill="#1e594e"/>'+
+      '<text x="330" y="38" text-anchor="middle" font-size="15" fill="#496457">Total available</text>'+
+      '<text x="330" y="63" text-anchor="middle" font-size="19" font-weight="600" fill="#173b32">'+label+'</text></svg>');
+    return markup.join("");
+  }
+
+  function foodNote(r) {
+    const missing = S.N*(1-r.coverage);
+    if (missing < 1e-7) return "Every household received its full ration. " + amount(r.stocked) + " units remain in storage.";
+    const need = amount(missing) + " grain units were still needed. ";
+    if (r.shock.road===0 && r.national>1e-7) return need + "Closed roads kept " + amount(r.national) + " units in national storage out of reach at year-end.";
+    if (r.shock.road===0) return need + "Roads were closed and the national store ended the year empty.";
+    if (r.national<1e-7) return need + "The national store was empty after distribution. Local reserves can only serve their own district.";
+    return need + "The shipping budget limited dispatches even though grain was available.";
+  }
+  function moneyNote(r) {
+    const gap = Math.max(0,S.N*.21-r.serviceCost);
+    if (gap<1e-7) return "The government covered the full service bill of 33.6 credits.";
+    const shortfall = "Services fell " + amount(gap) + " credits short of full funding. ";
+    return shortfall + (r.serviceCost+r.transportCost<r.operatingBudget-1e-7 ?
+      "Unused shipping funds return to the treasury within its limit. They cannot fund services in the same year." :
+      "The government spent its available operating budget.");
+  }
+  function flowExplanation(r,type) {
+    if (type==="food") {
+      const local=r.districts.reduce((sum,d)=>sum+d.localDraw,0);
+      return '<h3>Who got enough?</h3><p>'+foodNote(r)+'</p>'+
+        facts([["Demand",S.N+" units"],["Traded locally",amount(r.traded)],["Local stores used",amount(local)],
+          ["National dispatches",amount(r.dispatch)],["National deliveries",amount(r.delivered)],["Households below 85%",r.shortHouseholds]])+
+        '<p class="compact">Each household needs one unit. Districts eat their harvest first. They draw on local reserves before requesting national deliveries. Grain above storage capacity leaves the model.</p>';
+    }
+    return '<h3>'+r.plan+'</h3><p>'+moneyNote(r)+'</p>'+
+      facts([["Income tax",pct(r.tax)],["Operating budget",amount(r.operatingBudget)],
+        ["Reserved for shipping",amount(r.operatingBudget*r.logistics)],["Services funded",pct(r.services)]])+
+      '<p class="compact">The treasury can carry up to 38.4 credits into the next year. Each credit spent on shipping sends eight grain units.</p>';
+  }
+
+  function voteBars(votes) {
+    const count=Object.values(votes).reduce((a,b)=>a+b,0);
+    return Object.entries(votes).map(([key,n]) =>
+      '<div class="vote"><span>'+({balanced:"Balance",services:"Services",relief:"Relief"})[key]+'</span>'+
+      '<span class="bar"><i style="width:'+pct(n/count)+'"></i></span><b>'+n+'</b></div>').join("");
+  }
+  function politicalPath(r,p,s) {
+    const d=r.decision,gov=d.gov;
+    const names={parliament:"National household vote",federal:"Federal district vote",council:"Assembly of district councils",
+      party:"Party planning committee",executive:"Single executive",crown:"Monarch"};
+    const party=gov==="party";
+    let rule, evidence;
+    if (d.kind==="election") {
+      const national=gov==="parliament";
+      rule=national?"Every household votes. The largest bloc chooses the budget.":
+        gov==="federal"?"Each district has one vote. A change needs three districts.":"Each occupied district has one vote. The largest bloc wins.";
+      evidence=voteBars(national?d.popular:d.regional);
+      if(gov==="federal" && Math.max(...Object.values(d.regional))<3)evidence+='<p>No bloc reached three. The previous budget continues.</p>';
+    } else if (d.kind==="hold") {
+      const last=s.history.slice(0,r.year-1).findLast(y=>y.decision.kind!=="hold");
+      rule=party?"The committee reviews spending every third year.":gov==="parliament"?"Households vote every four years.":"Districts vote every two years.";
+      evidence="The "+(party?"review":"vote")+" in year "+(last?.year??1)+" set the budget. It stays in force this year.";
+      if(last?.decision.popular)evidence+=voteBars(gov==="parliament"?last.decision.popular:last.decision.regional);
+    } else if (party) {
+      rule="At review, relief takes priority below 88% food coverage in any district. Otherwise services take priority below 85% funding.";
+      evidence=(r.year===1?"Opening conditions":"Previous year")+" · worst district "+pct(d.priorWorst)+" · services "+pct(d.priorServices)+".";
+    } else {
+      rule=gov==="crown"?"An heir takes over in year 12.":"After year 1, a new executive has a 7.5% chance of taking office each year.";
+      evidence=(d.kind==="succession"?"A successor has just taken office. ":"")+"Leader "+d.leader+" keeps a fixed preference for "+budgetName(d.choice).toLowerCase()+".";
+    }
+    const phase=(heading,body)=>'<div class="phase"><strong>'+heading+'</strong>'+body+'</div>';
+    get("figure").innerHTML='<div class="order">'+phase((d.caretaker?"Caretaker councils":names[gov]),rule)+
+      phase(d.kind==="election"?(gov==="parliament"?"Household votes":"District votes"):d.kind==="hold"?"Earlier decision":"How the choice was made",evidence)+
+      phase(r.plan,pct(r.tax)+" income tax · "+pct(r.logistics)+" of the operating budget reserved for shipping.")+'</div>';
+    get("reading").innerHTML='<h3>What the decision changes</h3><p>Households keep '+pct(1-r.tax)+' of income before expenses. The treasury received '+amount(r.revenue)+' credits in tax.</p>'+
+      facts([["Services funded",pct(r.services)],["Food needs met",pct(r.coverage)],["Modeled support",pct(r.support)]])+
+      '<p><b>'+S.economies[p.econ].name+'</b> shares '+pct(S.economies[p.econ].sharing)+' of district production equally. '+pct(r.pool)+' of new surplus goes to the national reserve.</p>'+
+      '<p class="compact">'+(s.first.state===r.year?"The government fell at year-end. Caretaker councils govern next year.":d.caretaker?"Caretaker councils now vote each year.": "Support combines earlier support, food coverage and service funding.")+'</p>';
+  }
+  function drawCauses(r) {
+    const node=(title,text,tone="")=>'<span class="'+tone+'"><b>'+title+'</b>'+text+'</span>';
+    const arrow='<i aria-hidden="true">→</i>';
+    const chain=steps=>'<div class="chain">'+steps.join(arrow)+'</div>';
+    const areas=S.districtNames.filter((name,i)=>r.shock.affected[i]);
+    const local=r.districts.reduce((sum,d)=>sum+d.localDraw,0);
+    const scores=r.streaks;
+    const status=n=>n>=3?"critical":n>0?"under":"";
+    const consecutive=n=>n+" consecutive "+(n===1?"year":"years");
+    const routes=r.shock.road===0?"Roads closed":r.shock.road===1?"Roads open":"Half of shipments arrive";
+    const food=chain([
+      node(areas.length?"Drought in "+areas.join(", "):"Ordinary weather",amount(r.harvest)+" units harvested for 160 households"),
+      node(routes,amount(local)+" local units used and "+amount(r.delivered)+" delivered nationally"),
+      node(pct(r.coverage)+" of food needs met",scores.food?consecutive(scores.food)+" below 85%":"At least 85% of need met",status(scores.food))
+    ]);
+    const budget=chain([
+      node(r.shock.recession?"Income recession":"Ordinary incomes",amount(r.revenue)+" tax credits plus "+amount(r.openingTreasury)+" saved"),
+      node(r.plan,amount(r.serviceCost)+" of 33.6 credits spent on services"),
+      node(pct(r.services)+" of services funded",r.services<.70-1e-9?"Below the 70% service limit":"At least 70% of services funded",r.services<.70-1e-9?"under":"")
+    ]);
+    const text=scores.breakdown>=3?"Food and services have both been below their limits for "+consecutive(scores.breakdown)+". The breakdown threshold has been reached.":
+      scores.breakdown?"Both limits have been missed for "+consecutive(scores.breakdown)+". A third consecutive year triggers breakdown.":
+      "The breakdown test is clear this year because "+(r.coverage>=.85-1e-9?"food coverage reached 85% or more.":"services reached 70% funding or more.");
+    get("crisis-path").innerHTML='<div class="causes">'+food+budget+'</div><p class="decision-note"><b>Year '+r.year+' · </b>'+text+'</p>';
+  }
+  function drawTimeline(s,r) {
+    drawCauses(r);
+    const yearButton = y => '<button data-year="'+y.year+'" aria-label="Inspect year '+y.year+
+      '" aria-pressed="'+(r.year===y.year)+'" class="'+(y.year===r.year?'now ':'')+
+      (y.shock.recession||y.shock.affected.some(Boolean)?'shock':'')+'">'+y.year+'</button>';
+    const strips=tests.map(([key,label])=>{
+      const cells=s.history.map(y=>{
+        const n=y.streaks[key];
+        const hit=n>=3;
+        return '<span class="'+(hit?'hit':n?'watch':'ok')+(y.year===r.year?' now':'')+
+          '" aria-label="Year '+y.year+', '+n+' consecutive years below the threshold" title="Year '+y.year+' · '+n+
+          ' consecutive years below the threshold">'+(hit?'3+':n||'·')+'</span>';
+      });
+      return '<div class="track"><strong>'+label+'</strong>'+cells.join("")+'</div>';
+    });
+    get("crisis-grid").innerHTML='<div class="track"><strong>Year</strong>'+s.history.map(yearButton).join("")+'</div>'+
+      strips.join("")+'<div class="history-key"><span>· Test clear</span><span><b class="watch">1–2</b> Years in a row below limits</span><span><b class="hit">3+</b> Threshold reached</span></div>';
+    const key=get("jump-event");
+    key.disabled=!Number.isFinite(firstEvent(s));
+    key.textContent=key.disabled?"No crisis in 20 years":"Jump to year "+firstEvent(s);
+    get("timeline-intro").textContent="Choose a year to see whether low food, services or support persisted long enough to trigger a crisis.";
+    const summary=S.summarize(s);
+    const yearEvents=r.events.join(". ");
+    const yearStatus=yearEvents?yearEvents+". ":"";
+    get("year-report").innerHTML='<p><b>Year '+r.year+'</b>'+yearStatus+'Food reached '+pct(r.coverage)+
+      ' of need, services reached '+pct(r.services)+' of full funding and support was '+pct(r.support)+'.</p>'+
+      '<p><b>Across the full run</b>First food crisis · '+fmtYear(summary.food)+'. Societal breakdown · '+
+      fmtYear(summary.breakdown)+'. Government fall · '+fmtYear(summary.state)+'. '+
+      (summary.breakdown?(summary.recovery?'Food and services recovered in year '+summary.recovery+'.':'Food and services had not both recovered by year 20.'):'')+'</p>';
+  }
+
+  function variations(c,p) {
+    const options=[];
+    if(["compound","drought"].includes(c.scenario)){
+      const roads=c.roads===100?0:100;
+      options.push({id:"roads",name:roads?"Open all roads":"Close all roads",config:{...c,roads}});
+    }
+    const hasRecession=["recession","compound"].includes(c.scenario);
+    const toggle={ordinary:"recession",recession:"ordinary",drought:"compound",compound:"drought"};
+    options.push({id:"recession",name:hasRecession?"Remove the recession":"Add a recession",config:{...c,scenario:toggle[c.scenario]}});
+    options.push({id:"reserves",name:p.pool?"Keep all reserves local":"Pool all reserves nationally",preset:{...p,pool:p.pool?0:1}});
+    options.push({id:"government",name:p.gov==="parliament"?"Use a single executive":"Use parliamentary voting",
+      preset:{...p,gov:p.gov==="parliament"?"executive":"parliament"}});
+    options.push({id:"economy",name:p.econ==="planned"?"Use private production":"Use public planning",
+      preset:{...p,econ:p.econ==="planned"?"market":"planned"}});
+    return options;
+  }
+  function drawComparison(s,c,p,r) {
+    const options=variations(c,p);
+    const selected=options.find(item=>item.id===get("alternative").value)||options[0];
+    if(!paired || paired.original!==s || paired.key!==selected.id) {
+      fill("alternative",options.map(a=>[a.id,a.name]),selected.id);
+      paired={original:s,key:selected.id,other:S.run(S.world(selected.config||c),selected.preset||p)};
+    }
+    function comparisonBlock(title,run) {
+      const row=run.history[r.year-1];
+      const meters=[["Food needs met",row.coverage],["Public services funded",row.services]].map(([name,value])=>
+        '<div class="paired-value"><span>'+name+'</span><b>'+pct(value)+'</b></div><div class="bar"><i style="width:'+pct(value)+'"></i></div>');
+      return '<div class="alt"><h3>'+title+'</h3>'+meters.join("")+'<p>First food crisis · '+fmtYear(run.first.food)+
+        '<br>Breakdown · '+fmtYear(run.first.breakdown)+'<br>Government fall · '+fmtYear(run.first.state)+'</p></div>';
+    }
+    const other=paired.other.history[r.year-1];
+    const diff=(other.coverage-r.coverage)*100;
+    const servicesDiff=(other.services-r.services)*100;
+    const difference=(label,delta)=>Math.abs(delta)<.05?label+" changes by less than 0.05 percentage points.":
+      label+" is "+Math.abs(delta).toFixed(1)+" percentage points "+(delta>0?"higher":"lower")+".";
+    const sentence=difference("Food coverage",diff)+" "+difference("Service funding",servicesDiff);
+    get("paired-run").innerHTML='<p class="compact" style="margin-bottom:12px">Year '+r.year+' in the replay · '+sentence+
+      ' Both histories start with the same households and seed '+c.seed+'. Crisis dates cover all 20 years.</p>'+
+      '<div class="alternative-grid">'+comparisonBlock(p.name,s)+comparisonBlock(selected.name,paired.other)+'</div>';
+  }
+  function drawFigure(s,p,r) {
+    get("household-picker").hidden=view!=="people";
+    const names={
+      people:[r.shortHouseholds+" of "+S.N+" households below 85%","Each mark is one household. Choose a district to follow its least-fed household."],
+      food:["Where did the grain go?","Follow this year’s harvest and opening reserves. Wider bands represent more grain."],
+      money:["How was public money spent?","Taxes and opening savings fund services and grain shipments. Amounts are in credits."],
+      power:["Who set the budget?","Year "+r.year+" · "+(r.decision.caretaker?"Caretaker councils":S.governments[r.decision.gov])]
+    };
+    get("figure-title").textContent=names[view][0];
+    get("figure-caption").textContent=names[view][1];
+    if(view==="people")householdDiagram(s,r);
+    else if(view==="power")politicalPath(r,p,s);
+    else {
+      get("figure").innerHTML=flowGraphic(r,view,get("figure").clientWidth);
+      get("reading").innerHTML=flowExplanation(r,view);
+    }
+  }
+  function render() {
+    const {s,p,c,year}=state();
+    const r=s.history[year-1];
+    get("lens-year").value=String(year);
+    get("lens-year-text").textContent=year;
+    get("step-back").disabled=year===1;
+    get("step-next").disabled=year===S.YEARS;
+    get("lens-society").value=p.id;
+    get("lens-scenario").value=c.scenario;
+    const eventYears=c.scenario==="ordinary"?"Ordinary weather":"Shock in years 4–8";
+    const conditions=["compound","drought"].includes(c.scenario) ? " · "+c.affected+" district"+(c.affected===1?"":"s")+
+      " in drought · "+c.loss+"% target loss · "+(c.roads===0?"roads closed":c.roads+"% of shipments arrive") : "";
+    get("lens-settings").textContent=eventYears+conditions+" · seed "+c.seed;
+    drawFigure(s,p,r);
+    drawTimeline(s,r);
+    drawComparison(s,c,p,r);
+  }
+  function stop(){
+    clearInterval(timer);
+    timer=null;
+    get("autoplay").textContent="Play";
+    get("autoplay").setAttribute("aria-pressed","false");
+  }
+  function go(year) {
+    selectYear(Math.max(1,Math.min(S.YEARS,year)));
+    if(year>=S.YEARS)stop();
+  }
+  function setView(name){
+    view=name;
+    for(const button of views)button.setAttribute("aria-pressed",String(button.dataset.view===view));
+    render();
+  }
+  function play(){
+    if(timer){stop();return;}
+    if(state().year===S.YEARS)go(1);
+    get("autoplay").textContent="Pause";
+    get("autoplay").setAttribute("aria-pressed","true");
+    timer=setInterval(()=>go(state().year+1),1900);
+  }
+  function gameFlow(row){
+    get("play-flows").hidden=!row;
+    if(!row)return;
+    const type=get("played-flow").value;
+    get("played-title").textContent="Your year "+row.year+" in detail";
+    get("played-chart").innerHTML=flowGraphic(row,type,get("played-chart").clientWidth);
+    get("played-note").textContent=type==="food"?foodNote(row):moneyNote(row);
+  }
+  fill("family",Array.from({length:S.N},(_,i)=>[i,"Household "+(i+1)]));
+  fill("lens-scenario",Object.entries(S.scenarios));
+  for (const btn of views)btn.addEventListener("click",()=>setView(btn.dataset.view));
+  get("lens-society").addEventListener("change",e=>{stop();selectSociety(e.target.value);});
+  get("lens-scenario").addEventListener("change",e=>{stop();changeScenario(e.target.value,false);});
+  get("adjust-world").addEventListener("click",openComparison);
+  get("step-back").addEventListener("click",()=>{stop();go(state().year-1);});
+  get("step-next").addEventListener("click",()=>{stop();go(state().year+1);});
+  get("autoplay").addEventListener("click",play);
+  get("lens-year").addEventListener("input",e=>{stop();go(Number(e.target.value));});
+  get("jump-event").addEventListener("click",()=>{stop();go(firstEvent(state().s));});
+  get("collapse-example").addEventListener("click",()=>{
+    stop();family=null;paired=null;
+    get("alternative").value="recession";
+    changeScenario("compound",true);
+    setView("money");
+    get("crisis-path").scrollIntoView({block:"center"});
+  });
+  get("crisis-grid").addEventListener("click",e=>{
+    if(e.target.dataset.year){
+      stop();go(Number(e.target.dataset.year));
+      get("crisis-grid").querySelector('button.now').focus({preventScroll:true});
+    }
+  });
+  get("figure").addEventListener("click",e=>{
+    const card=e.target.closest("[data-district]");
+    if(!card)return;
+    const i=Number(card.dataset.district);
+    const {s,year}=state();
+    const group=s.history[year-1].households;
+    family=null;
+    group.forEach((h,id)=>{
+      if(h.district===i && (family===null||h.food<group[family].food))family=id;
+    });
+    render();
+    get("figure").querySelector('[data-district="'+i+'"]').focus({preventScroll:true});
+  });
+  get("family").addEventListener("change",e=>{family=Number(e.target.value);render();});
+  get("alternative").addEventListener("change",render);
+  return {render,stop,gameFlow,resetFamily:()=>{family=null;}};
+}
+
+(() => {
+  "use strict";
+  const S=Society, $=id=>document.getElementById(id);
+  const rules={
+    parliament:"Every fourth year, households vote for a budget platform. The largest national bloc governs.",
+    federal:"Every second year, districts vote. Three of four districts must agree to change the federal budget.",
+    executive:"A single executive chooses a standing budget. Succession has a 7.5% annual chance after year 1. Each successor draws a budget preference.",
+    party:"A single party reviews the previous year’s food and services every three years. It prioritizes relief when the worst district falls below 88% food coverage, then services below 85%. Support below 74% at review can replace its leader.",
+    council:"Each year, districts choose platforms by local vote. Each occupied district has one vote in the assembly.",
+    crown:"The monarch chooses a standing budget. An heir with a separately drawn budget preference succeeds in year 12."
+  };
+  const metrics={worst:"Worst district’s food coverage",coverage:"National food coverage",services:"Public services funded",
+    support:"Modeled public support",gini:"Savings inequality (Gini)",stocked:"Grain in reserve",moves:"Household moves"};
+  const percent=x=>Math.round(x*100)+"%";
+  const metricValue=(key,value)=>key==="gini"?value.toFixed(2):["moves","stocked"].includes(key)?value.toFixed(key==="stocked"?1:0):percent(value);
+  const number=id=>Number($(id).value);
+  function fill(id,entries,chosen){
+    const el=$(id);el.replaceChildren(...entries.map(([key,name])=>new Option(name,key)));
+    if(chosen!==undefined)el.value=String(chosen);
+  }
+  function table(headers,rows){
+    return '<table><thead><tr>'+headers.map((h,i)=>'<th scope="col">'+h+'</th>').join("")+'</tr></thead><tbody>'+
+      rows.map(row=>'<tr>'+row.map((c,i)=>i===0?'<th scope="row">'+c+'</th>':'<td>'+c+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
+  }
+  function stats(pairs){
+    return '<dl class="statrow">'+pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join("")+'</dl>';
+  }
+  function chart(id, series, options={}){
+    const width=Math.max(278,Math.floor($(id).getBoundingClientRect().width)||700);
+    const h=width<500?205:242, left=44,right=17,top=24,bottom=30;
+    const ymax=options.max??1, end=series[0].values.length;
+    const x=year=>left+(year-1)*(width-left-right)/(end-1);
+    const y=value=>top+(1-value/ymax)*(h-top-bottom);
+    const parts=['<svg class="chart" role="img" aria-label="'+options.label+'" viewBox="0 0 '+width+' '+h+'"><title>'+options.label+'</title>'];
+    if(options.shock){
+      parts.push('<rect fill="#f1e9cb" x="'+x(3.5)+'" y="'+top+'" width="'+(x(8.5)-x(3.5))+'" height="'+(h-bottom-top)+'"/><text x="'+x(6)+'" y="15" text-anchor="middle">Shock</text>');
+    }
+    for(let i=0;i<=4;i++){
+      const val=ymax*i/4;
+      parts.push('<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y(val)+'" y2="'+y(val)+'" stroke="#d9dfd3"/><text x="'+(left-6)+'" y="'+(y(val)+4)+'" text-anchor="end">'+options.format(val)+'</text>');
+    }
+    for(const yr of (end===12?[1,4,8,12]:[1,4,8,12,16,20])){
+      parts.push('<text x="'+x(yr)+'" y="'+(h-7)+'" text-anchor="middle">'+yr+'</text>');
+    }
+    const patterns=["","8 3","2 3","11 4 2 4","5 4","10 2 2 2","3 2"];
+    const drawOrder=Array.from(series.entries()).sort((a,b)=>Number(!!a[1].selected)-Number(!!b[1].selected));
+    for(const [j,s] of drawOrder){
+      const points=s.values.map((v,i)=>x(i+1).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+      parts.push('<polyline points="'+points+'" fill="none" stroke="'+s.color+'" stroke-width="'+(s.selected?3.8:2.3)+'" stroke-dasharray="'+patterns[j%patterns.length]+'" opacity="'+(s.selected?1:0.87)+'"><title>'+s.name+'</title></polyline>');
+    }
+    if(options.year){
+      parts.push('<line x1="'+x(options.year)+'" x2="'+x(options.year)+'" y1="'+top+'" y2="'+(h-bottom)+'" stroke="#46564c" stroke-dasharray="2 3"/>');
+      const active=series.find(s=>s.selected);
+      if(active)parts.push('<circle cx="'+x(options.year)+'" cy="'+y(active.values[options.year-1])+'" r="4.7" stroke="#fffdf6" stroke-width="2" fill="'+active.color+'"/>');
+    }
+    parts.push('</svg><div class="compact muted" style="text-align:center">Simulation year</div>');
+    $(id).innerHTML=parts.join("");
+  }
+  function legend(id,series){
+    $(id).innerHTML=series.map(s=>'<span><i class="sw" style="background:'+s.color+'"></i>'+s.name+'</span>').join("");
+  }
+  let config={...S.defaults}, systems=[], runs=[], samples=[], custom=null, activeTab="explore", game=null;
+  const current=()=>systems.findIndex(p=>p.id===$("inspect-society").value);
+  const explorer=createExplorer({
+    state:()=>({s:runs[current()],p:systems[current()],c:config,year:number("year")}),
+    selectYear:year=>{$("year").value=year;explorer.render();},
+    selectSociety:id=>{$("inspect-society").value=id;explorer.render();},
+    changeScenario:(scenario,example)=>{
+      const next=example?{...S.defaults,scenario}:{...config,scenario};
+      if(example){
+        $("inspect-society").value="parliament";
+        $("year").value=7;
+      }
+      for(const [key,value] of Object.entries(next))$(key).value=String(value);
+      toggleWorld();
+      runComparison(next);
+    },
+    openComparison:()=>showTab("compare"),
+    fill
+  });
+  function readWorld(){
+    if(!$("seed").reportValidity())return null;
+    return {scenario:$("scenario").value,affected:number("affected"),loss:number("loss"),roads:number("roads"),seed:number("seed")};
+  }
+  function worldDescription(c){
+    const bits=[S.scenarios[c.scenario],"seed "+c.seed];
+    if(["compound","drought"].includes(c.scenario))bits.push(c.affected+" affected "+(c.affected===1?"district":"districts"),c.loss+"% target harvest loss",c.roads+"% national deliveries");
+    return bits.join(" · ");
+  }
+  function renderTrend(){
+    const key=$("metric").value;
+    const series=systems.map((p,i)=>({name:p.name,color:p.color,selected:i===current(),values:runs[i].history.map(r=>r[key])}));
+    const max=key==="stocked"?80:key==="moves"?Math.max(4,...series.flatMap(s=>s.values)):1;
+    chart("trend",series,{label:metrics[key]+" over twenty years",shock:config.scenario!=="ordinary",year:number("year"),max,
+      format:v=>key==="gini"?v.toFixed(2):["moves","stocked"].includes(key)?String(Math.round(v)):percent(v)});
+    const yr=number("year");
+    $("trend-legend").innerHTML='<span><b>Year '+yr+'</b></span>'+series.map(s=>'<span><i class="sw" style="background:'+s.color+'"></i>'+s.name+' · '+metricValue(key,s.values[yr-1])+'</span>').join("");
+  }
+  function detail(){
+    const i=current();if(i<0)return;
+    const p=systems[i],s=runs[i],yr=number("year"),r=s.history[yr-1],summary=S.summarize(s);
+    $("year-value").textContent=yr;
+    $("profile").innerHTML='<p class="callout compact"><b>'+p.name+'</b> · '+S.economies[p.econ].name+' · '+percent(p.pool)+' initially pooled nationally. '+(r.decision.caretaker?"Caretaker councils have taken office. ":"")+rules[r.decision.gov]+'</p>';
+    const asYear=v=>v===null?"None":"Year "+v;
+    let body=stats([["National food",percent(r.coverage)],["Public services",percent(r.services)],["Stored grain",r.stocked.toFixed(1)],["Households below 85% food",r.shortHouseholds+" / 160"]]);
+    body+='<p class="compact">Year '+yr+' · '+r.plan+' · '+percent(r.pool)+' of new reserves pooled · '+r.moves+' household moves · Savings Gini '+r.gini.toFixed(2)+'</p>';
+    body+='<div class="scroll">'+table(["District","Households","Harvest units","Food needs met"],r.districts.map(d=>[d.name,d.count,d.output.toFixed(1),d.coverage===null?"—":percent(d.coverage)]))+'</div>';
+    body+='<p class="compact muted rule">Across twenty years · Food crisis: '+asYear(s.first.food)+' · Breakdown: '+asYear(s.first.breakdown)+' · Government fall: '+asYear(s.first.state)+(summary.breakdown?' · Recovery: '+(summary.recovery?'Year '+summary.recovery:'beyond this run'):'')+'</p>';
+    $("inspect-data").innerHTML=body;
+    $("events").innerHTML=s.history.filter(y=>y.events.length).map(y=>'<li value="'+y.year+'"><b>Year '+y.year+'</b> · '+y.events.join(". ")+'</li>').join("")||'<li>No institutional or crisis events recorded.</li>';
+    renderTrend();
+  }
+  function runComparison(c){
+    config={...c};
+    systems=[...S.presets,...custom?[custom]:[]];
+    const previous=$("inspect-society").value;
+    const choices=systems.map(p=>[p.id,p.name]);
+    fill("inspect-society",choices,systems.some(p=>p.id===previous)?previous:systems[0].id);
+    fill("lens-society",choices,$("inspect-society").value);
+    const playChoice=$("play-preset").value;
+    fill("play-preset",choices,systems.some(p=>p.id===playChoice)?playChoice:systems[0].id);
+    const w=S.world(config);
+    runs=systems.map(p=>S.run(w,p,true));
+    samples=systems.map(()=>({food:0,breakdown:0,state:0}));
+    for(let j=0;j<S.SAMPLES;j++){
+      const other=j?S.world(config,config.seed+j):w;
+      for(let i=0;i<systems.length;i++){
+        const s=j?S.run(other,systems[i]):runs[i];
+        for(const key of Object.keys(samples[i]))if(s.first[key])samples[i][key]++;
+      }
+    }
+    $("world-title").textContent=worldDescription(c);
+    $("batch-caption").textContent="Matched histories · seeds "+c.seed+"–"+(c.seed+S.SAMPLES-1)+" · 20 years each";
+    $("batch-table").innerHTML=table(["Explore a society","Food crisis","Societal breakdown","Government falls"],systems.map((p,i)=>[
+      '<button type="button" class="choose-row" data-society="'+p.id+'">'+p.name+'</button>',samples[i].food,samples[i].breakdown,samples[i].state]));
+    $("remove-custom").hidden=!custom;
+    if(activeTab==="explore")explorer.render();
+    else detail();
+    $("compare-status").textContent="Completed "+(systems.length*S.SAMPLES)+" society histories.";
+    $("play-setup").textContent="New sessions use the last comparison settings. "+worldDescription(c)+".";
+  }
+  function rerun(){
+    const c=readWorld();
+    if(c)runComparison(c);
+  }
+  function toggleWorld(){
+    const enabled=["drought","compound"].includes($("scenario").value);
+    for(const key of ["affected","loss","roads"])$(key).disabled=!enabled;
+  }
+  function renderGame(){
+    const {s,w,p,control,decisions,c}=game;
+    $("session").hidden=false;
+    const end=s.year===S.YEARS;
+    $("next-year").textContent=end?"Twenty-year session complete":"Year "+(s.year+1)+" decision";
+    let forecast="";
+    if(!end){
+      const f=w.years[s.year],hits=S.districtNames.filter((_,i)=>f.affected[i]);
+      forecast=hits.length?"Drought affects "+hits.join(", ")+". National deliveries arrive at "+percent(f.road)+". ":"Normal road access. ";
+      forecast+=f.recession?"The economy is in recession.":"Household incomes face ordinary variation.";
+    }
+    $("brief").textContent=p.name+" · "+S.scenarios[c.scenario]+" · seed "+c.seed+". "+forecast;
+    $("decisions").hidden=end;
+    explorer.gameFlow(s.history.at(-1));
+    if(!s.year){
+      $("play-result").innerHTML='<p class="callout">Opening balance · 160 households · 80 grain units in reserve · 16 treasury credits</p>';
+      $("play-history").textContent="No decisions recorded.";return;
+    }
+    const r=s.history.at(-1), auto=control.history[s.year-1];
+    $("play-result").innerHTML='<h3>Year '+r.year+' outcomes</h3><div class="scroll">'+table(["Measure","Your society","Automatic government"],
+      [["Food needs met",percent(r.coverage),percent(auto.coverage)],["Worst-served district",percent(r.worst),percent(auto.worst)],["Public services funded",percent(r.services),percent(auto.services)],["Grain in reserve",r.stocked.toFixed(1),auto.stocked.toFixed(1)],
+      ["Societal breakdown to date",s.first.breakdown?"Year "+s.first.breakdown:"None",control.first.breakdown && control.first.breakdown<=r.year?"Year "+control.first.breakdown:"None"],
+      ["Government fall to date",s.first.state?"Year "+s.first.state:"None",control.first.state && control.first.state<=r.year?"Year "+control.first.state:"None"]])+'</div>';
+    $("play-history").innerHTML=table(["Year","Budget used","Grain pooled","Food needs met","Events"],s.history.map((x,i)=>[x.year,x.plan+(decisions[i].plan?" (player)":""),percent(x.pool),percent(x.coverage),x.events.join(". ")||"—"]));
+  }
+  function renderGrain(){
+    const settings={districts:$("g-districts").value,loss:$("g-loss").value,delivery:$("g-roads").value};
+    const view=$("g-view").value,need=view==="worst"?100:400;
+    const systems=[["District councils",0,"#00766d"],["Federation",0.5,"#406bb1"],["Unitary government",1,"#af5624"]];
+    const first=[];
+    const series=systems.map(([name,share,color])=>{
+      const rows=originalGrain(share,settings);let streak=0,crisis=null;
+      for(const r of rows){streak=r.national<340-1e-9?streak+1:0;if(streak===3 && !crisis)crisis=r.year;}
+      first.push(name+" · "+(crisis?"year "+crisis:"no crisis"));
+      return {name,color,values:rows.map(r=>r[view]/need)};
+    });
+    chart("g-trend",series,{label:"Food coverage in the grain reserve experiment",shock:true,format:percent});
+    legend("g-legend",series);
+    $("g-result").innerHTML='<h3>First national food crisis</h3><p>'+first.join("　|　")+'</p>';
+    $("g-table").innerHTML=table(["Year",...series.map(s=>s.name)],series[0].values.map((_,i)=>[i+1,...series.map(s=>percent(s.values[i]))]));
+  }
+  function showTab(tab){
+    explorer.stop();
+    activeTab=tab;
+    for(const button of document.querySelectorAll("[data-tab]")){
+      const selected=button.dataset.tab===tab;
+      button.setAttribute("aria-pressed",String(selected));
+      $(button.dataset.tab).hidden=!selected;
+    }
+    if(activeTab==="grain")renderGrain();
+    if(activeTab==="compare")detail();
+    if(activeTab==="explore")explorer.render();
+    if(activeTab==="play" && game)renderGame();
+    window.scrollTo(0,0);
+  }
+  for(const button of document.querySelectorAll("[data-tab]"))button.addEventListener("click",()=>showTab(button.dataset.tab));
+  $("see-year").addEventListener("click",()=>{explorer.resetFamily();showTab("explore");});
+  $("batch-table").addEventListener("click",event=>{
+    const id=event.target.dataset.society;
+    if(!id)return;
+    $("inspect-society").value=id;
+    explorer.resetFamily();
+    showTab("explore");
+  });
+  $("played-flow").addEventListener("change",()=>explorer.gameFlow(game?.s.history.at(-1)));
+  fill("scenario",Object.entries(S.scenarios),"drought");fill("metric",Object.entries(metrics),"worst");
+  fill("custom-gov",Object.entries(S.governments),"parliament");
+  fill("custom-econ",Object.entries(S.economies).map(([k,e])=>[k,e.name]),"planned");
+  const poolOptions=[0,0.25,0.5,0.75,1].map(v=>[v,percent(v)]);
+  fill("custom-pool",poolOptions,0.75);
+  fill("play-plan",[["auto","Follow institutional rules"],...Object.entries(S.plans).map(([k,v])=>[k,v.name])],"auto");
+  fill("play-pool",[["auto","Follow institutional rules"],...poolOptions],"auto");
+  $("gov-rules").innerHTML=Object.entries(S.governments).map(([k,v])=>'<dt>'+v+'</dt><dd>'+rules[k]+'</dd>').join("");
+  $("scenario").addEventListener("change",toggleWorld);
+  $("run").addEventListener("click",rerun);
+  $("world-fields").addEventListener("input",()=>{$("compare-status").textContent="Settings changed. Run comparison to apply.";});
+  $("add-custom").addEventListener("click",()=>{
+    const c=readWorld();if(!c)return;
+    custom={id:"custom",name:"Custom society",gov:$("custom-gov").value,econ:$("custom-econ").value,pool:number("custom-pool"),color:"#323a40"};
+    runComparison(c);$("inspect-society").value="custom";detail();
+  });
+  $("remove-custom").addEventListener("click",()=>{custom=null;runComparison(config);});
+  for(const id of ["metric","inspect-society","year"])$(id).addEventListener("input",detail);
+  $("start-game").addEventListener("click",()=>{
+    const p=systems.find(p=>p.id===$("play-preset").value),w=S.world(config);
+    game={p,w,c:{...config},s:S.initial(w,p),control:S.run(w,p),decisions:[]};
+    $("play-plan").value="auto";$("play-pool").value="auto";renderGame();
+  });
+  $("advance").addEventListener("click",()=>{
+    if(!game||game.s.year>=S.YEARS)return;
+    const plan=$("play-plan").value,pool=$("play-pool").value;
+    const manual={plan:plan==="auto"?null:plan,pool:pool==="auto"?null:Number(pool)};
+    game.decisions.push(manual);S.advance(game.w,game.p,game.s,manual);renderGame();
+  });
+  for(const id of ["g-districts","g-loss","g-roads","g-view"])$(id).addEventListener("change",renderGrain);
+  let pending;
+  window.addEventListener("resize",()=>{
+    clearTimeout(pending);
+    pending=setTimeout(()=>{
+      if(activeTab==="compare")renderTrend();
+      if(activeTab==="grain")renderGrain();
+      if(activeTab==="explore")explorer.render();
+      if(activeTab==="play")explorer.gameFlow(game?.s.history.at(-1));
+    },80);
+  });
+  toggleWorld();runComparison(config);
+})();
+
+</script></body></html>
