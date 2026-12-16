@@ -2,6 +2,8 @@
 
 These are my simulations and a short Blender scene. All the projects are in **Projects**. On my PC they share one **Tools** folder next to Projects. Git skips that folder and the local builds.
 
+These projects are as detailed and documented as possible. This is something that I'm practicing while working as a software engineer. Like before, I was trained by my previous manager (Nick Hurley) on the importance of documentation and the importance of being well informed of things, leaving no stone unturned. I'm also getting trained on principles of system design, platform engineering and architecture design under my new manager (Prateek Paranjpe) which I implement as much as I can in this overall project. These projects are crossed between my hobbies and cool things and theories I learn from working full time. 
+
 ## Run one on this PC
 
 If you just want to see the results, open **viewer.html** in BlackHoleFlash or TrefoilKnot. For Sosaiti, open **Sosaiti.html**. These run in a browser.
