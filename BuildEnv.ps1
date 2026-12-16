@@ -10,10 +10,8 @@ if (Test-Path -LiteralPath $portable) {
 function Build-CudaShader([string]$Source, [string]$OutputFile) {
     if (Test-Path -LiteralPath "$toolsRoot/compile-nvrtc.py") {
         & "$toolsRoot/python/python.exe" "$toolsRoot/compile-nvrtc.py" $Source $OutputFile
-    } elseif (Get-Command nvcc.exe -ErrorAction SilentlyContinue) {
-        & nvcc.exe -ptx -std=c++17 -arch=compute_75 $Source -o $OutputFile
     } else {
-        throw 'Set SIMULATION_TOOLS to your Tools folder or add the CUDA Toolkit to PATH.'
+        & python.exe "$PSScriptRoot/CompileCuda.py" $Source $OutputFile
     }
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
 }

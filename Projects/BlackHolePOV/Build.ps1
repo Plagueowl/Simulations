@@ -13,7 +13,7 @@ Push-Location $out
 try {
     & cl.exe /nologo /std:c++17 /O2 /EHsc /MT "$PSScriptRoot/BlackHole.cpp" /Fe:BlackHolePOV.exe /link /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup user32.lib gdi32.lib opengl32.lib
     if ($LASTEXITCODE) { exit $LASTEXITCODE }
-    if ($env:SIMULATION_TOOLS -or (Get-Command nvcc.exe -ErrorAction SilentlyContinue)) {
+    if ($env:SIMULATION_TOOLS -or ($env:CUDA_PATH -and (Get-Command python.exe -ErrorAction SilentlyContinue))) {
         Build-CudaShader "$PSScriptRoot/kerr/model.cu" "$out/kerr.ptx"
     }
     Copy-Item -LiteralPath "$PSScriptRoot/scene.frag" -Destination $out -Force
