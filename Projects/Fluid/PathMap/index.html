@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fluid · Frame explorer</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="0" y="0" width="40" height="40" rx="12" fill="#5ce5c2"/><path d="M7 16 Q13 9 20 15 T33 14 M7 22 Q13 15 20 21 T33 20 M7 28 Q13 21 20 27 T33 26" stroke="#0b2023" stroke-width="2.5" stroke-linecap="round"/></svg>Fluid<span>/</span><b>Frame explorer</b></div>
+  <div class="choice" id="mode"><button data-mode="3" aria-pressed="true">3D tank</button><button data-mode="2">2D lab</button></div>
+  <button class="iconText" id="browse"><span class="mono">&lt;/&gt;</span> Source</button>
+  <button id="about" aria-label="Guide and references" title="Guide and references">?</button>
+</div></header>
+<main class="wrap">
+<nav id="tabs" aria-label="Chapters"></nav>
+<div class="heading"><div><h1 id="title"></h1><p id="intro"></p></div><div id="options"></div></div>
+<div class="grid">
+<section class="stage">
+  <div id="canvas" role="img" aria-label="Animated data flow. Use the step list or arrow keys to explore."></div>
+  <div class="controls">
+    <button id="toggle" title="Play or pause (Space)" aria-label="Pause"></button>
+    <button id="prev" title="Previous step (Left)" aria-label="Previous step">‹</button>
+    <button id="next" title="Next step (Right)" aria-label="Next step">›</button>
+    <div class="timeline"><div id="ticks"></div><div id="captions"><span></span><span></span></div></div>
+    <select id="speed" aria-label="Playback speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+    <button id="expand" title="Enlarge diagram" aria-label="Enlarge diagram"><svg viewBox="0 0 24 24"><path d="M4 10V4H10 M14 4H20V10 M20 14V20H14 M10 20H4V14" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+  </div>
+</section>
+<aside>
+  <div class="detail">
+    <div class="stepbar"><span id="tag"></span><span id="counter"></span></div>
+    <h2 id="head"></h2>
+    <p id="explain"></p>
+    <div id="reading"></div>
+    <button id="snippet" title="Open in source viewer"><span class="filebar"><span id="filename"></span><span>Open ↗</span></span><span id="code"></span></button>
+    <p id="note"></p>
+  </div>
+  <button id="deeper"></button>
+</aside>
+</div>
+<div class="foot"><span id="hint"></span><span><kbd>←</kbd> <kbd>→</kbd> Step &nbsp; <kbd>Space</kbd> Play / pause</span></div>
+<section class="index"><div class="sectiontitle"><h3>Explore each step</h3><span id="count"></span></div><div id="steps"></div></section>
+<footer>Fluid &nbsp; / &nbsp; PathMap <button id="methods">How this was measured ↗</button></footer>
+</main>
+<dialog id="source">
+  <div class="windowbar"><strong>Source viewer</strong><button class="close" aria-label="Close">×</button></div>
+  <div class="filters"><select id="file" aria-label="Source file"></select><input id="search" type="search" placeholder="Find in file…" aria-label="Search in file"><span id="matches"></span><button id="findNext">Next ↓</button><label>Line <input id="line" type="number" min="1"></label></div>
+  <div id="links"></div>
+  <pre id="full" tabindex="0"></pre>
+</dialog>
+<dialog id="guide">
+  <div class="windowbar"><strong>Reading the map</strong><button class="close" aria-label="Close">×</button></div>
+  <article>
+  <h3>Try following one drop</h3>
+  <p>Start in Frame map. Pick a chip, a numbered step or an arrow. Play follows the current chapter and loops. Picking a step gives you time to read. Moving dots show direction, not speed or actual bus packets.</p>
+  <p>In GPU cores, enter a parcel or cell ID. In the 3D tank, Parcel trace opens the eight face deposits of a captured parcel. Click a corner or a table row to inspect its address. Memory counts the bytes requested by the selected solver. Physics shows the passes in the shader. Rendering follows a fragment. Open any snippet to see its source file, search it or jump to a line.</p>
+  <h3>What came from Fluid?</h3>
+  <p>The code is a saved copy of the native app and the small recording tools. IDs, sizes and dispatch counts come from that code. The water pictures are actual frames. The p5.js page animates diagrams and does not rerun Fluid.</p>
+  <p>The example GPU is an NVIDIA GeForce RTX 5090. This is an OpenGL program using GLSL compute shaders. The SM and 32-lane warp picture explains NVIDIA hardware. Placement of work, physical lane assignments, individual instructions, cache hits and transfers were not measured.</p>
+  <h3>What was timed?</h3>
+  <p id="machine"></p>
+  <p>A temporary copy ran the default steel drop for 98 steps and drew a warm-up frame. Each of the next 21 samples ran one step and one draw in a hidden window. OpenGL timestamps bracketed the GPU work. A separate host clock measured the CPU read and submission. The read can overlap GPU work. The bars cannot be added together.</p>
+  <p>GPU intervals include command gaps and synchronization. The CPU total includes the read. Neither measures display latency. The capture skipped presentation. A final extra read found the highest parcel after all timings. The 2D picture is from Fluid.png, a separate example.</p>
+  <p><a href="assets/times.csv" download>Download timing samples</a> · <a href="assets/frame.png" target="_blank">View captured frame</a></p>
+  <h3>Further reading</h3>
+  <div id="references"></div>
+  </article>
+</dialog>
+<noscript>Enable JavaScript to explore this local map.</noscript>
+<script src="vendor/p5.min.js"></script><script src="assets/source.js"></script><script src="assets/measurement.js"></script>
+<script src="paths.js"></script><script src="stages.js"></script><script src="hardware.js"></script><script src="app.js"></script><script src="diagrams.js"></script>
+</body></html>

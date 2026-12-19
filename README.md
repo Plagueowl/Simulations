@@ -75,6 +75,10 @@ I wanted to see what a fish sees from inside a fishbowl. Move closer to the glas
 
 Watch a knot in a fluid come apart. Move the slider to see where the loops split.
 
+[Fluid](Projects/Fluid/README.md)
+
+Drop a steel ball into water, make waves or turn up the heat until the water boils. I also made a [map](Projects/Fluid/PathMap/README.md) to show how a line of code turns into what you see on the screen.
+
 [Sosaiti](Projects/Sosaiti/README.md)
 
 I wanted to see how the same people would do under different governments. Give them the same drought and see who gets enough food and which governments fall.

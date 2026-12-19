@@ -1,0 +1,299 @@
+// A 3D particle / staggered-grid water solver. Positions are in cells,
+// velocities in m/s. Each filled cell starts with eight equal parcels.
+layout(local_size_x=128) in;
+const ivec3 N=ivec3(64,56,40);
+const int total=143360,stepX=1,stepY=64,stepZ=3584;
+const float h=.006,dt=.002;
+struct Parcel {vec4 p;vec4 v;}; // p.w is deg C, v.w fraction still liquid
+struct Deposit {ivec4 mom;ivec4 weight;};
+struct Node {vec4 old;vec4 vel;}; // old.w is material, vel.w is temperature
+struct Body {vec4 centre;vec4 motion;vec4 props;};
+layout(std430,binding=0) buffer Particles {Parcel a[];};
+layout(std430,binding=1) buffer Transfers {Deposit grid[];};
+layout(std430,binding=2) buffer Velocities {Node u[];};
+layout(std430,binding=3) buffer Poisson {vec4 pr[];};
+layout(std430,binding=4) buffer SolidList {Body bodies[];};
+layout(std430,binding=5) buffer Readings {int stats[];};
+layout(std430,binding=6) buffer Splats {ivec4 volume[];};
+layout(rgba16f,binding=3) uniform writeonly image3D surface;
+uniform int count,number,parity;
+uniform vec4 setup; // g, mu multiplier, launch T, water level
+uniform vec4 drive; // time, paddle strength, bottom heating rate in K per step, boil fraction
+uniform vec4 touch; // x, z, strength, radius
+uniform vec4 options; // optional temperature override, hot spots
+ivec3 coords(int i,ivec3 size){return ivec3(i%size.x,(i/size.x)%size.y,i/(size.x*size.y));}
+int at(ivec3 p){return p.x+64*p.y+3584*p.z;}
+int fine(ivec3 p){return p.x+128*p.y+14336*p.z;}
+bool outside(ivec3 p){return any(lessThan(p,ivec3(0)))||any(greaterThanEqual(p,N));}
+int kind(ivec3 p){if(outside(p))return -1;return int(u[at(p)].old.w);}
+float weight(vec3 f,ivec3 b){vec3 q=mix(1.-f,f,vec3(b));return q.x*q.y*q.z;}
+ivec3 bit3(int j){return ivec3(j&1,(j>>1)&1,j>>2);}
+float shape(vec3 p,int j){
+    vec3 d=abs(p-bodies[j].centre.xyz);
+    float r=bodies[j].centre.w;
+    return (bodies[j].motion.w>.5?max(d.x,max(d.y,d.z)):length(d))-r;
+}
+void collide(inout vec3 p,inout vec3 v){
+    for(int j=0;j<number;j++){
+        float dist=shape(p,j);
+        if(dist>=.22)continue;
+        vec3 delta=p-bodies[j].centre.xyz;
+        vec3 normal=length(delta)>.0001?normalize(delta):vec3(0,1,0);
+        if(bodies[j].motion.w>.5){
+            vec3 d=abs(delta);
+            int k=d.x>d.y&&d.x>d.z?0:d.y>d.z?1:2;
+            normal=vec3(0.);normal[k]=delta[k]<0.?-1.:1.;
+        }
+        p+=normal*(.22-dist);
+        vec3 dv=v-bodies[j].motion.xyz;
+        float vn=dot(dv,normal);
+        v-=min(0.,vn)*normal+.07*(dv-vn*normal);
+    }
+    for(int k=0;k<3;k++){
+        if(p[k]<.225){p[k]=.225;v[k]=max(0.,-.1*v[k]);}
+        if(p[k]>float(N[k])-.225){p[k]=float(N[k])-.225;v[k]=min(0.,-.1*v[k]);}
+    }
+}
+vec3 gridVelocity(ivec3 p){
+    if(outside(p))return vec3(0.);
+    return u[at(p)].old.xyz;
+}
+float nearTemp(ivec3 p,float base){
+    if(kind(p)<=0)return base;
+    int i=at(p);return float(grid[i].mom.w)/max(1.,float(grid[i].weight.w));
+}
+float pressure(ivec3 p){if(outside(p))return 0.;return pr[at(p)].x;}
+vec3 injected(vec3 p,float temp){
+    float t=drive.x;
+    vec3 v=vec3(0.,-setup.x*dt*(1.-.0003*(temp-setup.z)),0.);
+    if(drive.y>0.)v.x+=dt*drive.y*sin(9.*t)*exp(-.025*(p.x-4.)*(p.x-4.));
+    if(abs(touch.z)>0.){
+        vec2 d=p.xz-touch.xy;
+        float f=exp(-dot(d,d)/(touch.w*touch.w)-.09*pow(abs(p.y-setup.w),2.));
+        v.y-=touch.z*f;
+        v.xz+=touch.z*f*.33*d/touch.w;
+    }
+    if(drive.w>.00001){
+        // Plumes from submerged boiling sites stir neighbouring water.
+        vec2 q=p.xz+vec2(1.45*sin(t*6.+p.y*.38),1.17*cos(t*7.+p.y*.31));
+        float jets=pow(max(0.,sin(.81*q.x)*cos(.92*q.y)),5.);
+        float heat=exp(-.0035*dot(p.xz-vec2(32,20),p.xz-vec2(32,20)));
+        v.y+=dt*drive.w*heat*(16.*jets+.52);
+    }
+    return v;
+}
+void main(){
+    int i=int(gl_GlobalInvocationID.x);
+#if PASS==0
+    if(i>=count)return;
+    ivec3 s=coords(i,ivec3(128,int(setup.w)*2,80));
+    a[i]=Parcel(vec4((vec3(s)+.5)*.5,setup.z),vec4(0,0,0,1));
+#elif PASS==1
+    if(i>=total)return;
+    grid[i]=Deposit(ivec4(0),ivec4(0));
+    if(i<64)stats[i]=0;
+    if(options.z>.5)pr[i]=vec4(0.);
+#elif PASS==2
+    if(i>=count||a[i].v.w<=0.)return;
+    vec3 pos=a[i].p.xyz,vel=a[i].v.xyz;
+    float amount=a[i].v.w;
+    // Positive integer mass weights and signed momentum avoid float atomics.
+    for(int k=0;k<3;k++){
+        vec3 q=pos-vec3(.5);q[k]-=.5;
+        ivec3 base=ivec3(floor(q));vec3 f=fract(q);
+        for(int j=0;j<8;j++){
+            ivec3 off=bit3(j),p=base+off;
+            if(outside(p))continue;
+            int m=int(round(4096.*amount*weight(f,off)));
+            if(m==0)continue;
+            int n=at(p);
+            atomicAdd(grid[n].weight[k],m);
+            atomicAdd(grid[n].mom[k],int(round(vel[k]*float(m)*512.)));
+        }
+    }
+    int n=at(ivec3(pos));
+    int m=int(round(amount*1024.));
+    atomicAdd(grid[n].mom.w,int(round(a[i].p.w*float(m))));
+    atomicAdd(grid[n].weight.w,m);
+#elif PASS==3
+    if(i>=total)return;
+    ivec3 s=coords(i,N);vec3 p=vec3(s)+.5;
+    int id=grid[i].weight.w>=1950?1:0;
+    for(int j=0;j<number;j++)if(shape(p,j)<0.)id=-1;
+    vec3 v=vec3(grid[i].mom.xyz)/(512.*max(vec3(1.),vec3(grid[i].weight.xyz)));
+    u[i].old=vec4(v,id);
+#elif PASS==4
+    if(i>=total)return;
+    ivec3 s=coords(i,N);vec3 p=vec3(s)+.5;
+    float t=grid[i].weight.w>0?float(grid[i].mom.w)/float(grid[i].weight.w):setup.z;
+    vec3 v=u[i].old.xyz;
+    vec3 diff=vec3(0.);
+    float heat=0.;
+    for(int k=0;k<6;k++){
+        ivec3 off=ivec3(0);off[k/2]=(k%2)*2-1;
+        ivec3 t1=s+off;
+        if(kind(t1)==1)diff+=gridVelocity(t1)-v;
+        heat+=nearTemp(t1,t)-t;
+    }
+    // A bounded explicit viscosity step, with water's temperature response.
+    float nu=1.002e-6*setup.y*pow(10.,247.8*(1./(t+133.15)-1./153.15));
+    v+=min(.15,nu*dt/(h*h))*diff+injected(p,t);
+    for(int k=0;k<3;k++){
+        ivec3 n=s;n[k]++;
+        if(kind(n)<0||kind(s)<0){
+            v[k]=0.;
+            for(int j=0;j<number;j++)
+                if(shape(p,j)<0.||shape(vec3(n)+.5,j)<0.)v[k]=bodies[j].motion[k];
+            if(outside(n))v[k]=0.;
+        }
+    }
+    u[i].vel=vec4(v,t+heat*(1.43e-7*dt/(h*h)));
+#elif PASS==5
+    if(i>=total)return;
+    ivec3 s=coords(i,N);
+    if(kind(s)!=1){pr[i]=vec4(0.);return;}
+    vec3 v=u[i].vel.xyz;
+    float div=v.x+v.y+v.z,links=0.;
+    for(int k=0;k<3;k++){
+        ivec3 d=ivec3(0);d[k]=1;
+        if(!outside(s-d))div-=u[at(s-d)].vel[k];
+        if(kind(s+d)>=0)links++;
+        if(kind(s-d)>=0)links++;
+    }
+    // Correct both sparse and crowded cells. A one-sided correction
+    // adds volume every time the free surface is disturbed.
+    float compression=clamp(float(grid[i].weight.w)/8192.-1.,-.72,1.5);
+    pr[i]=vec4(pr[i].x,div-.027*compression,links,0.);
+#elif PASS==6
+    if(i>=total)return;
+    ivec3 s=coords(i,N);
+    if(((s.x+s.y+s.z)&1)!=parity||pr[i].z<.5)return;
+    float sum=0.;
+    for(int k=0;k<3;k++){
+        ivec3 d=ivec3(0);d[k]=1;
+        sum+=pressure(s-d)+pressure(s+d);
+    }
+    float q=(sum-pr[i].y)/pr[i].z;
+    pr[i].x=clamp(mix(pr[i].x,q,1.67),-6.,6.);
+#elif PASS==7
+    if(i>=total)return;
+    ivec3 s=coords(i,N);vec3 v=u[i].vel.xyz;
+    for(int k=0;k<3;k++){
+        ivec3 n=s;n[k]++;
+        if(kind(s)>=0&&kind(n)>=0)v[k]+=pr[i].x-pressure(n);
+    }
+    u[i].vel.xyz=v;
+#elif PASS==8
+    if(i>=count||a[i].v.w<=0.)return;
+    Parcel q=a[i];vec3 pos=q.p.xyz;
+    vec3 pic=vec3(0),delta=vec3(0);
+    for(int k=0;k<3;k++){
+        vec3 pp=pos-vec3(.5);pp[k]-=.5;
+        ivec3 base=ivec3(floor(pp));vec3 f=fract(pp);
+        for(int j=0;j<8;j++){
+            ivec3 d=bit3(j),p=base+d;
+            if(outside(p))continue;
+            int n=at(p);
+            float w=weight(f,d);
+            float v=u[n].vel[k];
+            pic[k]+=w*v;
+            delta[k]+=w*(v-u[n].old[k]);
+        }
+    }
+    int n=at(ivec3(pos));
+    float fraction=clamp(.963-.00045*setup.y,.55,.963);
+    vec3 v=mix(pic,q.v.xyz+delta,fraction);
+    if(grid[n].weight.w<1950)v=mix(q.v.xyz+vec3(0.,-setup.x*dt,0.),v,.17);
+    // Resolve the thin ejecta sheet at entry, below the grid's length scale.
+    // Redirect a fraction of the inward speed at the moving contact line
+    // into an outward, upward sheet of existing water parcels.
+    for(int j=0;j<number;j++){
+        vec3 rel=pos-bodies[j].centre.xyz;
+        float r=bodies[j].centre.w,entry=-bodies[j].motion.y;
+        float wet=bodies[j].props.z;
+        if(entry<.42||wet<.008||wet>.79||abs(pos.y-setup.w) > 2.0)continue;
+        float radius=bodies[j].motion.w>.5?max(abs(rel.x),abs(rel.z)):length(rel.xz);
+        float a=atan(rel.z,rel.x);
+        float lobe=.66+.17*sin(9.*a+.47)+.12*cos(16.*a)+.12*sin(5.*a);
+        float jet=r*(bodies[j].motion.w>.5?1.:sqrt(max(.16,1.-pow(abs(rel.y)/r,2.))));
+        float w=exp(-1.22*pow(abs(radius-jet-.64),2.)-.68*pow(abs(pos.y-setup.w+.33),2.));
+        if(w>.04&&radius>.2){
+            float lift=entry*(.62+.72*lobe)*w/(1.+.0015*setup.y);
+            v.y=max(v.y,lift);
+            v.xz+=normalize(rel.xz)*max(0.,.5*entry*w-dot(normalize(rel.xz),v.xz));
+        }
+    }
+    float speed=length(v);if(speed>3.8)v*=3.8/speed;
+    float t=mix(q.p.w,u[n].vel.w,.08);
+    vec2 d=pos.xz-vec2(32.,20.);
+    if(pos.y<1.6&&dot(d,d)<208.){
+        t+=drive.z;
+        atomicAdd(stats[3],1);
+    }
+    if(t>100.){
+        float boiled=min(q.v.w,(t-100.)*4182./2257000.*q.v.w);
+        q.v.w-=boiled;
+        atomicAdd(stats[5],int(round(boiled*1000000.)));
+        int bin=int(pos.x/8.)+8*int(pos.z/8.);
+        atomicAdd(stats[16+bin],int(round(boiled*1000000.)));
+        t=100.;
+    }
+    if(q.v.w<.0001)q.v.w=0.;
+    pos+=v*(dt/h);
+    collide(pos,v);
+    q.p=vec4(pos,t);q.v.xyz=v;a[i]=q;
+    atomicAdd(stats[0],int(round(1000.*q.v.w)));
+    atomicAdd(stats[1],int(round(t*10.*q.v.w)));
+    atomicMax(stats[2],int(round(t*100.)));
+    atomicMax(stats[4],int(round(speed*1000.)));
+    if(pos.y>setup.w+3.&&grid[n].weight.w<1950)atomicAdd(stats[6],1);
+#elif PASS==9
+    if(i>=total*8)return;
+    volume[i]=ivec4(0);
+#elif PASS==10
+    if(i>=count||a[i].v.w<=0.)return;
+    vec3 pos=a[i].p.xyz*2.-.5;
+    ivec3 base=ivec3(floor(pos));vec3 f=fract(pos);
+    float speed=length(a[i].v.xyz);
+    for(int j=0;j<8;j++){
+        ivec3 off=bit3(j),idx=clamp(base+off,ivec3(0),2*N-1);
+        int m=int(round(weight(f,off)*a[i].v.w*4096.));
+        int n=fine(idx);
+        atomicAdd(volume[n].x,m);
+        atomicAdd(volume[n].y,int(m*a[i].p.w));
+        atomicAdd(volume[n].z,int(m*speed*100.));
+    }
+#elif PASS==11
+    if(i>=total*8)return;
+    ivec3 s=coords(i,N*2);
+    vec3 val=vec3(0.);
+    for(int j=0;j<27;j++){
+        ivec3 q=ivec3(j%3,j/3%3,j/9)-1;
+        float w=(q.x==0?2.:1.)*(q.y==0?2.:1.)*(q.z==0?2.:1.);
+        val+=w*vec3(volume[fine(clamp(s+q,ivec3(0),2*N-1))].xyz);
+    }
+    float dens=val.x/(64.*4096.);
+    imageStore(surface,s,vec4(dens,val.yz/max(1.,val.x),float(volume[i].x)/4096.));
+#elif PASS==12
+    if(i>=count)return;
+    a[i].p.w=options.x;
+#elif PASS==13
+    if(i>=64*40)return;
+    int x=i%64,z=i/64;
+    int top=0;float sub=0.;int high=0;
+    for(int j=0;j<56;j++){
+        int n=at(ivec3(x,j,z));
+        int load=grid[n].weight.w;
+        if(load>=3000){
+            high=j+1;
+            if(j<=top+1){top=j+1;sub=clamp(float(load)/8192.,.15,1.);}
+        }else if(u[n].old.w<0.&&j<=top&&j<int(setup.w))top=j+1;
+    }
+    int base=64+i*4;
+    stats[base]=int(round((float(top)-1.+sub)*1000.));
+    stats[base+1]=high;
+    vec3 v=u[at(ivec3(x,max(0,top-2),z))].vel.xyz;
+    stats[base+2]=int(round(v.x*10000.));
+    stats[base+3]=int(round(v.z*10000.));
+#endif
+}

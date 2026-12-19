@@ -1,0 +1,341 @@
+// OpenGL inserts #version and PASS. Coordinates increase to the right and up.
+// The velocity components live on the right and upper faces of each cell.
+// Heat, pigment, pressure, masks and material properties live at cell centres.
+layout(local_size_x=16,local_size_y=8) in;
+const int W=512,H=288;
+const ivec2 X=ivec2(1,0), Y=ivec2(0,1);
+const vec2 size=vec2(W,H);
+const float dx=.000625, dt=.003125;
+struct Cell { vec4 f; vec4 ink; }; // u, v [m/s], temperature [C], reserved
+struct Node { float p; float rhs; float east; float north; };
+layout(std430,binding=0) buffer State {Cell a[];};
+layout(std430,binding=1) buffer Predicted {Cell b[];};
+layout(std430,binding=2) buffer Transport {Cell c[];};
+layout(std430,binding=3) buffer Material {vec4 mat[];};
+layout(std430,binding=4) buffer Mask {int solid[];};
+layout(std430,binding=5) buffer Pressure {Node m[];};
+layout(rgba32f,binding=0) uniform writeonly image2D velocity;
+layout(rgba32f,binding=1) uniform writeonly image2D dye;
+layout(rgba32f,binding=2) uniform writeonly image2D extra;
+uniform int scene,action,side,stride,rows,offset,coarse;
+uniform vec4 liquid;  // density, zero-shear viscosity at 20 C [Pa s], n, sensitivity
+uniform vec4 thermal; // k, cp, expansion coefficient, gravity
+uniform vec4 setup;   // starting temperature, heater, cooler, driver speed
+uniform vec4 paint;   // current and previous brush centre in cells
+uniform vec4 hand;    // brush radius in cells, velocity x and y, colour number
+uniform vec4 run;     // seconds, source on/off, temperature dependence, dye diffusivity
+uniform float relax;
+int idx(ivec2 s){return clamp(s.x,0,W-1)+W*clamp(s.y,0,H-1);}
+bool wall(ivec2 s){
+    return s.x<0||s.y<0||s.x>=W||s.y>=H||solid[idx(s)]!=0;
+}
+bool shut(ivec2 s,ivec2 direction){return wall(s)||wall(s+direction);}
+vec2 closeFaces(ivec2 s,vec2 v){
+    return vec2(shut(s,X)?0.:v.x,shut(s,Y)?0.:v.y);
+}
+float gauss(vec2 z){return exp(-dot(z,z));}
+float sq(float x){return x*x;}
+float thermalFactor(float t){
+    // Normalized Vogel fit. Other liquids scale its log slope.
+    return exp(2.302585093*247.8*(1./(t+133.15)-1./153.15)*liquid.w*run.z);
+}
+float viscosity(float t,float shear){
+    float factor=pow(1.+sq(.4*shear),.5*(liquid.z-1.));
+    return clamp(liquid.y*thermalFactor(t)*factor,.00015,1.5);
+}
+float brush(vec2 p){
+    vec2 line=paint.xy-paint.zw;
+    float t=clamp(dot(p-paint.zw,line)/max(.0001,dot(line,line)),0.,1.);
+    return length(p-paint.zw-t*line)/hand.x;
+}
+vec2 current(ivec2 s){
+    return wall(s)?vec2(0):a[idx(s)].f.xy;
+}
+vec2 center(ivec2 s){
+    if(wall(s))return vec2(0.);
+    return .5*(current(s)+vec2(current(s-X).x,current(s-Y).y));
+}
+vec2 vel(vec2 pos){
+    // Staggered bilinear interpolation. Integer position = cell centre.
+    vec2 v;
+    for(int axis=0;axis<2;axis++){
+        vec2 p=pos-(axis==0?vec2(.5,0.):vec2(0.,.5));
+        ivec2 s=ivec2(floor(p));
+        vec2 u=fract(p);
+        v[axis]=mix(mix(a[idx(s)].f[axis],a[idx(s+X)].f[axis],u.x),
+                    mix(a[idx(s+Y)].f[axis],a[idx(s+X+Y)].f[axis],u.x),u.y);
+    }
+    return v;
+}
+vec2 trace(vec2 p,float stepSize){
+    vec2 mid=p+.5*stepSize*vel(p);
+    vec2 end=p+stepSize*vel(mid);
+    if(wall(ivec2(floor(end+.5)))||wall(ivec2(floor(mid+.5))))return p;
+    return end;
+}
+Cell readCell(ivec2 p,ivec2 back,bool rev){
+    int i=idx(wall(p)?back:p);
+    if(rev)return b[i];return a[i];
+}
+Cell sampleFlow(ivec2 s,float delta,bool rev,out vec4 lower,out vec4 upper,out vec3 lo,out vec3 hi){
+    Cell value;
+    for(int k=0;k<3;k++){
+        vec2 d=k==0?vec2(.5,0.):k==1?vec2(0.,.5):vec2(0.);
+        vec2 end=trace(vec2(s)+d,delta)-d;
+        ivec2 p=ivec2(floor(end));
+        vec2 f=fract(end);
+        Cell h=readCell(p,s,rev),j=readCell(p+X,s,rev),l=readCell(p+Y,s,rev),n=readCell(p+X+Y,s,rev);
+        value.f[k]=mix(mix(h.f[k],j.f[k],f.x),mix(l.f[k],n.f[k],f.x),f.y);
+        lower[k]=min(min(h.f[k],j.f[k]),min(l.f[k],n.f[k]));
+        upper[k]=max(max(h.f[k],j.f[k]),max(l.f[k],n.f[k]));
+        if(k==2){
+            value.ink=mix(mix(h.ink,j.ink,f.x),mix(l.ink,n.ink,f.x),f.y);
+            lo=min(min(h.ink.rgb,j.ink.rgb),min(l.ink.rgb,n.ink.rgb));
+            hi=max(max(h.ink.rgb,j.ink.rgb),max(l.ink.rgb,n.ink.rgb));
+        }
+    }
+    lower.w=upper.w=value.f.w=0.;
+    return value;
+}
+vec4 pigments(int n){
+    if(n==0)return vec4(.015,.68,1.,0.);
+    if(n==1)return vec4(1.,.12,.28,0.);
+    if(n==2)return vec4(1.,.61,.052,0.);
+    return vec4(.31,1.,.17,0.);
+}
+void source(inout Cell f,float mask,vec2 v,float temp,vec3 tint,float power){
+    float r=1.-exp(-mask*power*dt);
+    f.f.xy=mix(f.f.xy,v,r);
+    f.f.z=mix(f.f.z,temp,r);
+    f.ink.rgb=mix(f.ink.rgb,tint,r);
+}
+vec2 transported(ivec2 p,ivec2 s){
+    if(wall(p))return vec2(0.);
+    float left=wall(p-X)?0.:c[idx(p-X)].f.x;
+    float lower=wall(p-Y)?0.:c[idx(p-Y)].f.y;
+    return .5*(c[idx(p)].f.xy+vec2(left,lower));
+}
+float shearAt(ivec2 s,bool finalPass,out float curl){
+    vec2 r,l,t,d;
+    if(finalPass){
+        r=center(s+X);l=center(s-X);t=center(s+Y);d=center(s-Y);
+    }else{
+        r=transported(s+X,s);l=transported(s-X,s);
+        t=transported(s+Y,s);d=transported(s-Y,s);
+    }
+    vec2 du=(r-l)*(.5/dx),dv=(t-d)*(.5/dx);
+    curl=du.y-dv.x;
+    return sqrt(2.*(sq(du.x)+sq(dv.y))+sq(du.y+dv.x));
+}
+vec2 iterate(ivec2 s){
+    if(wall(s))return vec2(0.);
+    if(side==0)return a[idx(s)].f.xy;
+    return b[idx(s)].f.xy;
+}
+float cornerMu(ivec2 p){
+    float mu=0.,cnt=0.;
+    for(int k=0;k<4;k++){
+        ivec2 t=p+ivec2(k%2,k/2);
+        if(!wall(t)){mu+=mat[idx(t)].z;cnt++;}
+    }
+    return mu/max(1.,cnt);
+}
+// Implicit stress divergence. Normal stress lives at centres. Both velocity
+// components share the same corner shear stress. Reflect the tangential
+// component about the wall speed to impose no slip half a cell away.
+float diffuse(ivec2 s,int k){
+    ivec2 e=k==0?X:Y, n=k==0?Y:X;
+    if(shut(s,e))return 0.;
+    float scale=dt/(liquid.x*dx*dx);
+    float L=2.*scale*mat[idx(s)].z,R=2.*scale*mat[idx(s+e)].z;
+    float coeff=1.+L+R;
+    float rhs=mat[idx(s)][k]+L*iterate(s-e)[k]+R*iterate(s+e)[k];
+    for(int sideN=-1;sideN<=1;sideN+=2){
+        ivec2 corner=sideN==1?s:s-n;
+        float weight=scale*cornerMu(corner);
+        if(shut(s+sideN*n,e)){
+            float lid=scene==3&&k==0&&s.y==H-1&&sideN==1?setup.w*run.y:0.;
+            coeff+=2.*weight;rhs+=2.*weight*lid;
+        }else{
+            coeff+=weight;
+            rhs+=weight*(iterate(s+sideN*n)[k]+float(sideN)*
+                   (iterate(corner+e)[1-k]-iterate(corner)[1-k]));
+        }
+    }
+    return mix(iterate(s)[k],rhs/coeff,.8);
+}
+// Graph Laplacian with closed faces removed, in units of velocity.
+// p stores pressure times dt/(density*dx). Red and black updates alternate.
+vec2 weighted(int i,int x,int y){
+    float w=0.,v=0.;
+    if(x>0){float f=m[i-1].east;w+=f;v+=f*m[i-1].p;}
+    if(x+1<stride){float f=m[i].east;w+=f;v+=f*m[i+1].p;}
+    if(y>0){float f=m[i-stride].north;w+=f;v+=f*m[i-stride].p;}
+    if(y+1<rows){float f=m[i].north;w+=f;v+=f*m[i+stride].p;}
+    return vec2(v,w);
+}
+float coarseValue(ivec2 p){
+    ivec2 q=clamp(p,ivec2(0),ivec2(stride/2-1,rows/2-1));
+    return m[coarse+q.x+q.y*(stride/2)].p;
+}
+void main(){
+    ivec2 s=ivec2(gl_GlobalInvocationID.xy);
+    if(s.x>=stride||s.y>=rows)return;
+    int i=s.x+stride*s.y+offset;
+    vec2 p=(vec2(s)+.5)/size;
+#if PASS == 0
+    float t=setup.x;
+    vec4 ink=vec4(0.);
+    bool block=scene==2&&length((p-vec2(.39,.50))*size)<31.;
+    if(scene==1){
+        float q=p.y+.012*sin(37.*p.x)+.008*cos(18.*p.x);
+        t=mix(setup.y,setup.z,smoothstep(.23,.77,q));
+    }
+    if(scene==3){
+        float q=.5+.5*sin(72.*p.x+.2*sin(10.*p.y));
+        ink=mix(pigments(0),pigments(2),p.y)*(.05+.88*pow(q,10.));
+    }
+    a[i]=Cell(vec4(0.,0.,t,0.),ink);solid[i]=block?1:0;
+    m[i]=Node(0.,0.,0.,0.);
+#elif PASS == 1
+    float d=brush(vec2(s));
+    if(d>1.)return;
+    if(action==4||action==5){
+        solid[i]=action==4?1:0;
+        a[i]=Cell(vec4(0.,0.,setup.x,0.),vec4(0.));
+        m[i].p=0.;return;
+    }
+    if(solid[i]!=0)return;
+    float amount=1.-smoothstep(.0,1.,d);
+    if(action==0)a[i].f.xy=mix(a[i].f.xy,hand.yz,.55*amount);
+    if(action==1)a[i].ink=mix(a[i].ink,pigments(int(hand.w)),.62*amount);
+    if(action==2||action==3)a[i].f.z=mix(a[i].f.z,action==2?setup.y:setup.z,.35*amount);
+#elif PASS == 2
+    if(wall(s)){b[i]=a[i];return;}
+    vec4 ll,hh;vec3 lo,hi;
+    Cell f=sampleFlow(s,-dt/dx,false,ll,hh,lo,hi);
+    f.f.xy=closeFaces(s,f.f.xy);
+    b[i]=f;
+#elif PASS == 3
+    if(wall(s)){c[i]=a[i];return;}
+    vec4 l,h;vec3 lo,hi;
+    Cell reverse=sampleFlow(s,dt/dx,true,l,h,lo,hi);
+    // Bound the MacCormack correction by the original departure stencils.
+    sampleFlow(s,-dt/dx,false,l,h,lo,hi);
+    Cell f=b[i];
+    f.f=clamp(f.f+.5*(a[i].f-reverse.f),l,h);
+    f.f.xy=closeFaces(s,f.f.xy);
+    f.ink.rgb=clamp(f.ink.rgb+.5*(a[i].ink.rgb-reverse.ink.rgb),lo,hi);
+    c[i]=f;
+#elif PASS == 4
+    Cell f=c[i];
+    if(wall(s)){mat[i]=vec4(0.);a[i]=Cell(vec4(0.,0.,setup.x,0.),vec4(0.));return;}
+    float curl,rate=shearAt(s,false,curl);
+    float mu=viscosity(f.f.z,rate);
+    float heat=0.;vec4 spread=vec4(0.);
+    for(int j=0;j<4;j++){
+        ivec2 r=s+(j==0?X:j==1?-X:j==2?Y:-Y);
+        if(!wall(r)){heat+=c[idx(r)].f.z-f.f.z;spread+=c[idx(r)].ink-f.ink;}
+    }
+    f.f.z+=dt*(thermal.x*heat/(dx*dx)+mu*sq(rate))/(liquid.x*thermal.y);
+    f.ink+=spread*(run.w*dt/(dx*dx));
+    float time=run.x;
+    float speed=setup.w;
+    if(run.y>.5&&scene==0){
+        for(int j=0;j<2;j++){
+            vec2 xy=(j==0?p:1.-p);
+            float phase=3.7*time+float(j)*1.33;
+            vec2 u=normalize(vec2(1.,.44+.23*sin(phase)));
+            vec2 z=(xy-vec2(.116,.31))*size;
+            float across=dot(z,vec2(-u.y,u.x));
+            float msk=gauss(vec2(dot(z,u)/16.,across/9.));
+            float mixColor=.5+.5*sin(.81*across+2.8*time);
+            vec3 tint=j==0?mix(vec3(.002,.27,1.),vec3(.02,1.,.79),mixColor):
+                             mix(vec3(1.,.015,.31),vec3(1.,.56,.032),mixColor);
+            source(f,msk,j==0?speed*u:-speed*u,j==0?setup.z:setup.y,tint*(.16+.84*mixColor),74.);
+        }
+    }
+    if(run.y>.5&&scene==1){
+        float lower=1.-smoothstep(.0,.052,p.y);
+        float top=smoothstep(.948,1.,p.y);
+        float wave=.85+.15*sin(39.*p.x+time);
+        f.f.z=mix(f.f.z,setup.y,lower*dt*42.*wave);
+        f.f.z=mix(f.f.z,setup.z,top*dt*42.);
+        f.ink.rgb=mix(f.ink.rgb,vec3(1.,.18,.03),lower*.13);
+        f.ink.rgb=mix(f.ink.rgb,vec3(.01,.51,1.),top*.13);
+    }
+    if(run.y>.5&&scene==2){
+        // A recirculating water tunnel. A second pump keeps the wake moving,
+        // with both outer lanes carrying liquid back to the inlet.
+        float ribbon=.022+.978*pow(.5+.5*cos(126.*p.y),9.);
+        float msk=gauss((p-vec2(.123,.5))/vec2(.038,.139));
+        source(f,msk,vec2(speed,.004*sin(6.*time)),mix(setup.y,setup.z,p.y),
+               mix(vec3(.027,.84,1.),vec3(1.,.23,.1),smoothstep(.46,.54,p.y))*ribbon,65.);
+        float returnLane=smoothstep(.30,.39,abs(p.y-.5))*(1.-smoothstep(.43,.50,abs(p.y-.5)));
+        float outflow=gauss((p-vec2(.84,.5))/vec2(.043,.184));
+        float mask=returnLane*smoothstep(.01,.12,p.x)*(1.-smoothstep(.88,.99,p.x));
+        f.f.xy=mix(f.f.xy,vec2(-.86*speed,0.),mask*25.*dt);
+        f.f.xy=mix(f.f.xy,vec2(speed,0.),outflow*46.*dt);
+        f.ink*=exp(-dt*(outflow*18.+mask*5.));
+    }
+    if(scene<=2&&run.y>.5)f.ink*=exp(-.28*dt);
+    f.f.z=clamp(f.f.z,5.,95.);
+    float topT=wall(s+Y)?f.f.z:c[idx(s+Y)].f.z;
+    f.f.y+=dt*thermal.w*thermal.z*(.5*(f.f.z+topT)-setup.x);
+    f.f.xy=closeFaces(s,f.f.xy);
+    mat[i]=vec4(f.f.xy,viscosity(f.f.z,rate),0.);
+    a[i]=f;
+#elif PASS == 5
+    vec2 v=vec2(diffuse(s,0),diffuse(s,1));
+    if(side==0)b[i].f.xy=v;else a[i].f.xy=v;
+#elif PASS == 6
+    bool ex=!shut(s,X),ny=!shut(s,Y);
+    vec2 q=current(s);
+    float div=(ex?q.x:0.)+(ny?q.y:0.)-current(s-X).x-current(s-Y).y;
+    m[i].rhs=wall(s)?0.:div;
+    m[i].east=ex?1.:0.;m[i].north=ny?1.:0.;
+    if(wall(s))m[i].p=0.;
+#elif PASS == 7
+    if(((s.x+s.y)&1)!=side)return;
+    vec2 sum=weighted(i,s.x,s.y);
+    m[i].p=sum.y<.01?0.:mix(m[i].p,(sum.x-m[i].rhs)/max(.01,sum.y),relax);
+#elif PASS == 8
+    if(s.x>=stride/2||s.y>=rows/2)return;
+    int base=offset+2*s.x+2*s.y*stride;
+    float rhs=0.;
+    for(int j=0;j<4;j++){
+        int k=base+j%2+(j/2)*stride;
+        vec2 u=weighted(k,2*s.x+j%2,2*s.y+j/2);
+        rhs+=m[k].rhs-u.x+u.y*m[k].p;
+    }
+    int r=coarse+s.x+s.y*stride/2;
+    m[r]=Node(0.,rhs,.5*(m[base+1].east+m[base+1+stride].east),
+                     .5*(m[base+stride].north+m[base+1+stride].north));
+#elif PASS == 9
+    vec2 pos=vec2(s)*.5-.25;
+    ivec2 q=ivec2(floor(pos));vec2 f=fract(pos);
+    float fix=mix(mix(coarseValue(q),coarseValue(q+X),f.x),
+                  mix(coarseValue(q+Y),coarseValue(q+X+Y),f.x),f.y);
+    if(!isnan(fix))m[i].p+=.96*fix;
+#elif PASS == 10
+    vec2 v=a[i].f.xy;
+    v.x=m[i].east==0.?0.:v.x+m[i].p-m[i+1].p;
+    v.y=m[i].north==0.?0.:v.y+m[i].p-m[i+W].p;
+    a[i].f.xy=v;
+#elif PASS == 11
+    float spin,rate=shearAt(s,true,spin);
+    float t=a[i].f.z,mu=viscosity(t,rate);
+    vec2 v=center(s);
+    float div=(current(s).x-current(s-X).x+current(s).y-current(s-Y).y)/dx;
+    imageStore(velocity,s,vec4(v,t,wall(s)?1.:0.));
+    imageStore(dye,s,vec4(a[i].ink.rgb,div));
+    imageStore(extra,s,vec4(mu,spin,rate,m[i].p*liquid.x*dx/dt));
+#elif PASS == 12
+    a[i].ink=vec4(0.);
+#elif PASS == 13
+    m[i].p=0.;
+    a[i].f.xy=closeFaces(s,a[i].f.xy);
+#elif PASS == 14
+    a[i].f.z=setup.x;
+#endif
+}
