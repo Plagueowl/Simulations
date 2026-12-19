@@ -1,5 +1,7 @@
 # Fluid frame explorer
 
+I was interested in how my fluid simulator works all the way from memory mapping to the specific register in GPU so I fed the whole project into GPT astra and generated this whole sub-project in p5js. 
+
 Open [index.html](index.html) in a browser. You can also double-click [Run.cmd](Run.cmd) on Windows. If you have a ZIP, extract the whole folder first. You can move it anywhere. Everything the page needs is inside this folder.
 
 This is an animated guide to the C++ and OpenGL Fluid app. p5.js draws the diagrams. The page uses saved source files and a recorded run, so you can explore it without installing a compiler or running the solver.
